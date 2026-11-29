@@ -1,9 +1,9 @@
 // Environment Configuration
 export const ENV = {
-    // API_BASE_URL: 'http://192.168.1.11:8000',
-    // SOCKET_URL:'ws://192.168.1.11:8000',
-    API_BASE_URL: 'https://api.zabaan-e-kissan.me',
-    SOCKET_URL: 'wss://api.zabaan-e-kissan.me',
+    // Dev builds talk to the backend on this Mac's Wi-Fi IP (phone on the same Wi-Fi);
+    // release APKs built by CI use the production server
+    API_BASE_URL: __DEV__ ? 'http://192.168.1.8:8000' : 'https://api.zabaan-e-kissan.me',
+    SOCKET_URL: __DEV__ ? 'ws://192.168.1.8:8000' : 'wss://api.zabaan-e-kissan.me',
     APP_NAME: 'Zabaan-E-Kissan',
     APP_VERSION: '1.0.0',
 } as const;

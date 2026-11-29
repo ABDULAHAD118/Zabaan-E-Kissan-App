@@ -1,370 +1,154 @@
 import React from "react";
-import { ScrollView, TouchableOpacity, View, StatusBar, Share, Alert } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { ThemedText } from "@/components/ThemedText";
-import { useColorScheme } from "@/hooks/useColorScheme";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { useTranslation } from "react-i18next";
-import { getCropName, getCityName, getDisplayPrice } from "@/utils/helper";
-import {
-  getContainerStyle,
-  getHeaderStyle,
-  getSectionStyle,
-  getContentStyle,
-  getCardStyle,
-  getButtonStyle,
-  getTextStyle,
-  getColor,
-  getSpacing
-} from "@/utils/styles";
-import { CropPrice } from "@/hooks/useApi";
+import {ActivityIndicator, Alert, ScrollView, Share, TouchableOpacity, View} from "react-native";
+import {useLocalSearchParams, useRouter} from "expo-router";
+import {Ionicons} from "@expo/vector-icons";
+import {useTranslation} from "react-i18next";
+import {ThemedText} from "@/components/ThemedText";
+import {AppButton, Card, IconCircle, ScreenHeader, SectionTitle, useColors} from "@/components/ui/kit";
+import {radius, spacing} from "@/utils/styles";
+import {getCityName, getCropName, getDisplayPrice} from "@/utils/helper";
+import {CropPrice, usePrices} from "@/hooks/useApi";
+
+const avgOf = (p: CropPrice, lang: string) => {
+    const d = getDisplayPrice(p, lang);
+    const min = Number(d.min), max = Number(d.max);
+    if (Number.isNaN(min) && Number.isNaN(max)) return NaN;
+    if (Number.isNaN(min)) return max;
+    if (Number.isNaN(max)) return min;
+    return (min + max) / 2;
+};
+
+const fmt = (n: number) => Math.round(n).toLocaleString('en-PK');
 
 export default function CropDetailScreen() {
-  const colorScheme = useColorScheme() ?? "light";
-  const router = useRouter();
-  const { t, i18n } = useTranslation();
-  const params = useLocalSearchParams();
-  const appLanguage = i18n.language === 'ur' ? 'ur' : 'en';
-  
-  // Parse crop data from URL params
-  const cropData: CropPrice = JSON.parse(decodeURIComponent(params.crop as string));
+    const {c} = useColors();
+    const router = useRouter();
+    const {t, i18n} = useTranslation();
+    const params = useLocalSearchParams();
+    const lang = i18n.language === 'ur' ? 'ur' : 'en';
 
-  // Get price display using helper (matches prices page - shows per kg for 100KG crops)
-  const priceData = getDisplayPrice(cropData, appLanguage);
-  const minDisplay = (cropData.min_price === '-' || Number.isNaN(Number(priceData.min))) ? t('cropDetail.notAvailable') : `Rs. ${priceData.min}`;
-  const maxDisplay = (cropData.max_price === '-' || Number.isNaN(Number(priceData.max))) ? t('cropDetail.notAvailable') : `Rs. ${priceData.max}`;
-  const mainPriceDisplay = (minDisplay === t('cropDetail.notAvailable') && maxDisplay === t('cropDetail.notAvailable'))
-    ? t('cropDetail.notAvailable')
-    : minDisplay === maxDisplay
-      ? `${minDisplay} ${priceData.unitLabel}`.trim()
-      : `${minDisplay} - ${maxDisplay} ${priceData.unitLabel}`.trim();
+    const cropData: CropPrice = JSON.parse(decodeURIComponent(params.crop as string));
+    const priceData = getDisplayPrice(cropData, lang);
+    const na = t('cropDetail.notAvailable');
+    const minNum = Number(priceData.min), maxNum = Number(priceData.max);
+    const minDisplay = cropData.min_price === '-' || Number.isNaN(minNum) ? na : `Rs ${fmt(minNum)}`;
+    const maxDisplay = cropData.max_price === '-' || Number.isNaN(maxNum) ? na : `Rs ${fmt(maxNum)}`;
+    const avg = avgOf(cropData, lang);
+    const mainPriceDisplay = Number.isNaN(avg) ? na : `Rs ${fmt(avg)}`;
 
-  const handleShare = async () => {
-    try {
-      const shareMessage = `${getCropName(cropData.crop, appLanguage)} - ${getCityName(cropData.city, appLanguage)}\n${t('cropDetail.pricePerUnit')}: ${mainPriceDisplay}\n${t('cropDetail.date')}: ${cropData.date}`;
-      const result = await Share.share({
-        message: shareMessage,
-        title: t('cropDetail.title') + ' - Zabaan-e-Kissan',
-      });
-      if (result.action === Share.sharedAction) {
-        // Shared successfully
-      }
-    } catch (error) {
-        console.log(error);
-      Alert.alert(t('common.error'), t('prices.filterAdjustMessage'));
-    }
-  };
+    // Last 7 records for this crop in this market (backend returns newest first)
+    const {data: historyResp, isLoading: historyLoading} = usePrices({city: cropData.city, crop: cropData.crop, limit: 7});
+    const history = (historyResp?.data ?? [])
+        .map(p => ({date: p.date, value: avgOf(p, lang)}))
+        .filter(p => !Number.isNaN(p.value))
+        .reverse();
+    const peak = Math.max(...history.map(h => h.value), 1);
+    const last = history[history.length - 1]?.value;
+    const prev = history[history.length - 2]?.value;
+    const change = last !== undefined && prev ? ((last - prev) / prev) * 100 : null;
 
-  return (
-    <View style={getContainerStyle(colorScheme)}>
-      <StatusBar 
-        barStyle="light-content"
-        backgroundColor={getColor(colorScheme, 'primary')}
-      />
-      
-      {/* Header */}
-      <View style={getHeaderStyle(colorScheme)}>
-        <View style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginBottom: getSpacing('md')
-        }}>
-          <TouchableOpacity 
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: getColor(colorScheme, 'highlight'),
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: getSpacing('md')
-            }}
-            onPress={() => router.back()}
-            activeOpacity={0.8}
-          >
-            <Ionicons size={20} name="arrow-back" color={getColor(colorScheme, 'primary')} />
-          </TouchableOpacity>
-          
-          <View style={{ flex: 1 }}>
-            <ThemedText style={getTextStyle(colorScheme, 'title')}>
-              {t('cropDetail.title')}
-            </ThemedText>
-            <ThemedText style={{
-              ...getTextStyle(colorScheme, 'body'),
-              color: getColor(colorScheme, 'buttonText'),
-              opacity: 0.9
-            }}>
-              {t('cropDetail.description')}
-            </ThemedText>
-          </View>
-        </View>
-      </View>
+    const handleShare = async () => {
+        try {
+            const message = `${getCropName(cropData.crop, lang)} - ${getCityName(cropData.city, lang)}\n${t('cropDetail.pricePerUnit')}: ${minDisplay} - ${maxDisplay} ${priceData.unitLabel}\n${t('cropDetail.date')}: ${cropData.date}`;
+            await Share.share({message, title: t('cropDetail.title') + ' - Zabaan-e-Kissan'});
+        } catch (error) {
+            console.log(error);
+            Alert.alert(t('common.error'), t('prices.filterAdjustMessage'));
+        }
+    };
 
-      <ScrollView style={{...getContentStyle(),paddingTop:10}} showsVerticalScrollIndicator={false}>
-        {/* Crop Header Card */}
-        <View style={getCardStyle(colorScheme)}>
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            marginBottom: getSpacing('md')
-          }}>
-            <View style={{
-              width: 64,
-              height: 64,
-              borderRadius: 32,
-              backgroundColor: getColor(colorScheme, 'highlight'),
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: getSpacing('md')
-            }}>
-              <Ionicons name="leaf" size={32} color={getColor(colorScheme, 'primary')} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <ThemedText style={{
-                ...getTextStyle(colorScheme, 'title'),
-                color: getColor(colorScheme, 'text')
-              }}>
-                {getCropName(cropData.crop, appLanguage)}
-              </ThemedText>
-              <View style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                marginTop: getSpacing('xs')
-              }}>
-                <Ionicons name="location" size={16} color={getColor(colorScheme, 'outline')} />
-                <ThemedText style={{
-                  marginLeft: getSpacing('xs'),
-                  fontSize: 16,
-                  color: getColor(colorScheme, 'outline')
-                }}>
-                  {getCityName(cropData.city, appLanguage)}
-                </ThemedText>
-              </View>
-            </View>
-          </View>
+    const trend = change === null ? null
+        : Math.abs(change) < 0.05
+            ? {icon: 'remove' as const, color: c.textSecondary, text: t('cropDetail.noChange')}
+            : change > 0
+                ? {icon: 'trending-up' as const, color: c.success, text: t('cropDetail.changeUp', {pct: change.toFixed(1)})}
+                : {icon: 'trending-down' as const, color: c.error, text: t('cropDetail.changeDown', {pct: Math.abs(change).toFixed(1)})};
 
-          {/* Price Badge */}
-          <View style={{
-            padding: getSpacing('md'),
-            borderRadius: 16,
-            backgroundColor: getColor(colorScheme, 'highlight'),
-            borderWidth: 2,
-            borderColor: getColor(colorScheme, 'primary'),
-            alignItems: 'center'
-          }}>
-            <ThemedText style={{
-              fontSize: 14,
-              color: getColor(colorScheme, 'primary'),
-              marginBottom: getSpacing('xs')
-            }}>
-              {t('prices.pricePerUnit')} ({priceData.unitLabel})
-            </ThemedText>
-            <ThemedText style={{
-              fontSize: 24,
-              fontWeight: 'bold',
-              color: getColor(colorScheme, 'primary')
-            }}>
-              {mainPriceDisplay}
-            </ThemedText>
-          </View>
-        </View>
-
-        {/* Price Details */}
-        <View style={getCardStyle(colorScheme)}>
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            marginBottom: getSpacing('md')
-          }}>
-            <View style={{
-              width: 32,
-              height: 32,
-              borderRadius: 16,
-              backgroundColor: getColor(colorScheme, 'highlight'),
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: getSpacing('sm')
-            }}>
-              <MaterialIcons name="trending-up" size={18} color={getColor(colorScheme, 'primary')} />
-            </View>
-            <ThemedText style={{
-              ...getTextStyle(colorScheme, 'subtitle'),
-              fontWeight: '600',
-              color: getColor(colorScheme, 'text')
-            }}>
-              {t('cropDetail.priceHistory')}
-            </ThemedText>
-          </View>
-
-          <View style={{ marginBottom: getSpacing('md') }}>
-            {[
-              { 
-                label: t('cropDetail.minPrice') + ' (' + priceData.unitLabel + ')',
-                value: minDisplay,
-                icon: 'arrow-down',
-                color: getColor(colorScheme, 'success')
-              },
-              { 
-                label: t('cropDetail.maxPrice') + ' (' + priceData.unitLabel + ')',
-                value: maxDisplay,
-                icon: 'arrow-up',
-                color: getColor(colorScheme, 'warning')
-              }
-            ].map((item, index) => (
-              <View
-                key={index}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingVertical: getSpacing('sm'),
-                  borderBottomWidth: index === 1 ? 0 : 1,
-                  borderBottomColor: getColor(colorScheme, 'outline')
-                }}
-              >
-                <View style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  flex: 1
-                }}>
-                  <Ionicons name={item.icon as any} size={20} color={item.color} />
-                  <ThemedText style={{
-                    marginLeft: getSpacing('sm'),
-                    fontSize: 16,
-                    color: getColor(colorScheme, 'text')
-                  }}>
-                    {item.label}
-                  </ThemedText>
+    return (
+        <View style={{flex: 1, backgroundColor: c.background}}>
+            <ScreenHeader
+                title={t('cropDetail.title')}
+                onBack={() => router.back()}
+                right={
+                    <TouchableOpacity onPress={handleShare} accessibilityLabel={t('cropDetail.shareMessage')}
+                                      style={{width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center'}}>
+                        <Ionicons name="share-social-outline" size={20} color={c.text}/>
+                    </TouchableOpacity>
+                }
+            />
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingHorizontal: spacing.md, paddingBottom: 40}}>
+                {/* Summary */}
+                <View style={{backgroundColor: c.primary, borderRadius: radius.xl, padding: 20, marginBottom: 12}}>
+                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
+                        <IconCircle name="leaf" size={48} bg="rgba(255,255,255,0.18)" color={c.buttonText}/>
+                        <View style={{flex: 1}}>
+                            <ThemedText style={{fontSize: 22, fontWeight: '700', color: c.buttonText}} numberOfLines={2}>{getCropName(cropData.crop, lang)}</ThemedText>
+                            <View style={{flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2}}>
+                                <Ionicons name="location" size={14} color={c.buttonText}/>
+                                <ThemedText style={{fontSize: 14, color: c.buttonText, opacity: 0.85}}>{getCityName(cropData.city, lang)} · {cropData.date}</ThemedText>
+                            </View>
+                        </View>
+                    </View>
+                    <ThemedText style={{fontSize: 13, color: c.buttonText, opacity: 0.8, marginTop: 18}}>{t('cropDetail.average')} {priceData.unitLabel}</ThemedText>
+                    <ThemedText style={{fontSize: 34, fontWeight: '700', color: c.buttonText}}>{mainPriceDisplay}</ThemedText>
+                    {trend && (
+                        <View style={{flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, alignSelf: 'flex-start', backgroundColor: c.surface, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4}}>
+                            <Ionicons name={trend.icon} size={14} color={trend.color}/>
+                            <ThemedText style={{fontSize: 12, fontWeight: '600', color: trend.color}}>{trend.text}</ThemedText>
+                        </View>
+                    )}
                 </View>
-                <ThemedText style={{
-                  fontSize: 16,
-                  fontWeight: '600',
-                  color: item.color
-                }}>
-                  {item.value}
-                </ThemedText>
-              </View>
-            ))}
-          </View>
+
+                {/* Min / Max */}
+                <View style={{flexDirection: 'row', gap: 12}}>
+                    {[
+                        {label: t('cropDetail.minPrice'), value: minDisplay, icon: 'arrow-down' as const, tint: c.successSoft, fg: c.onSuccessSoft},
+                        {label: t('cropDetail.maxPrice'), value: maxDisplay, icon: 'arrow-up' as const, tint: c.warningSoft, fg: c.onWarningSoft},
+                    ].map(item => (
+                        <Card key={item.label} style={{flex: 1}}>
+                            <View style={{width: 32, height: 32, borderRadius: 16, backgroundColor: item.tint, alignItems: 'center', justifyContent: 'center'}}>
+                                <Ionicons name={item.icon} size={16} color={item.fg}/>
+                            </View>
+                            <ThemedText style={{fontSize: 13, color: c.textSecondary, marginTop: 10}}>{item.label}</ThemedText>
+                            <ThemedText style={{fontSize: 19, fontWeight: '700', color: c.text}}>{item.value}</ThemedText>
+                            <ThemedText style={{fontSize: 12, color: c.textTertiary}}>{priceData.unitLabel}</ThemedText>
+                        </Card>
+                    ))}
+                </View>
+
+                {/* History chart */}
+                <SectionTitle title={t('cropDetail.last7')}/>
+                <Card>
+                    {historyLoading ? (
+                        <ActivityIndicator color={c.primary} style={{paddingVertical: 40}}/>
+                    ) : history.length < 2 ? (
+                        <ThemedText style={{fontSize: 14, color: c.textSecondary, textAlign: 'center', paddingVertical: 24}}>{t('cropDetail.noHistory')}</ThemedText>
+                    ) : (
+                        <View style={{flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 170}}>
+                            {history.map((h, i) => {
+                                const isLast = i === history.length - 1;
+                                return (
+                                    <View key={`${h.date}-${i}`} style={{flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%'}}>
+                                        <ThemedText style={{fontSize: 10, color: isLast ? c.primary : c.textTertiary, fontWeight: isLast ? '700' : '400', marginBottom: 4}} numberOfLines={1}>
+                                            {fmt(h.value)}
+                                        </ThemedText>
+                                        <View style={{width: '100%', height: Math.max(8, (h.value / peak) * 110), borderRadius: 8, backgroundColor: isLast ? c.primary : c.highlight}}/>
+                                        <ThemedText style={{fontSize: 10, color: c.textTertiary, marginTop: 6}}>{h.date.slice(0, 5)}</ThemedText>
+                                    </View>
+                                );
+                            })}
+                        </View>
+                    )}
+                </Card>
+
+                {/* Note */}
+                <Card style={{flexDirection: 'row', gap: 12, backgroundColor: c.warningSoft, borderColor: c.warningSoft}}>
+                    <Ionicons name="bulb-outline" size={22} color={c.onWarningSoft}/>
+                    <ThemedText style={{flex: 1, fontSize: 14, color: c.onWarningSoft}}>{t('cropDetail.trendDescription')}</ThemedText>
+                </Card>
+
+                <AppButton label={t('cropDetail.shareMessage')} icon="share-social" onPress={handleShare} style={{marginTop: 4}}/>
+            </ScrollView>
         </View>
-
-        
-
-        {/* Data Information */}
-        <View style={getCardStyle(colorScheme)}>
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            marginBottom: getSpacing('md')
-          }}>
-            <View style={{
-              width: 32,
-              height: 32,
-              borderRadius: 16,
-              backgroundColor: getColor(colorScheme, 'highlight'),
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: getSpacing('sm')
-            }}>
-              <MaterialIcons name="info" size={18} color={getColor(colorScheme, 'primary')} />
-            </View>
-            <ThemedText style={{
-              ...getTextStyle(colorScheme, 'subtitle'),
-              fontWeight: '600',
-              color: getColor(colorScheme, 'text')
-            }}>
-              {t('cropDetail.statistics')}
-            </ThemedText>
-          </View>
-
-          <View style={{
-            padding: getSpacing('md'),
-            borderRadius: 12,
-            backgroundColor: getColor(colorScheme, 'surfaceVariant'),
-            borderWidth: 1,
-            borderColor: getColor(colorScheme, 'outline')
-          }}>
-          
-            <ThemedText style={{
-              fontSize: 14,
-              color: getColor(colorScheme, 'outline'),
-              textAlign: 'justify'
-            }}>
-              {t('cropDetail.statDescription')}
-            </ThemedText>
-          </View>
-        </View>
-
-        {/* Market Insights */}
-        <View style={getCardStyle(colorScheme)}>
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            marginBottom: getSpacing('md')
-          }}>
-            <View style={{
-              width: 32,
-              height: 32,
-              borderRadius: 16,
-              backgroundColor: getColor(colorScheme, 'highlight'),
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: getSpacing('sm')
-            }}>
-              <MaterialIcons name="lightbulb" size={18} color={getColor(colorScheme, 'accent')} />
-            </View>
-            <ThemedText style={{
-              ...getTextStyle(colorScheme, 'subtitle'),
-              fontWeight: '600',
-              color: getColor(colorScheme, 'text')
-            }}>
-              {t('cropDetail.trend')}
-            </ThemedText>
-          </View>
-
-          <View style={{
-            padding: getSpacing('md'),
-            borderRadius: 12,
-            backgroundColor: getColor(colorScheme, 'highlight'),
-            borderWidth: 1,
-            borderColor: getColor(colorScheme, 'primary')
-          }}>
-            <ThemedText style={{
-              fontSize: 16,
-              color: getColor(colorScheme, 'primary'),
-              textAlign: 'justify'
-            }}>
-              💡 {t('cropDetail.trendDescription')}
-            </ThemedText>
-          </View>
-        </View>
-
-        {/* Share Button */}
-        <View style={getSectionStyle(colorScheme)}>
-          <TouchableOpacity
-            style={{
-              ...getButtonStyle(colorScheme, 'primary'),
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              paddingVertical: getSpacing('md')
-            }}
-            onPress={handleShare}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="share-outline" size={20} color={getColor(colorScheme, 'buttonText')} />
-            <ThemedText style={{
-              marginLeft: getSpacing('xs'),
-              color: getColor(colorScheme, 'buttonText'),
-              fontWeight: '600'
-            }}>
-              {t('cropDetail.shareMessage')}
-            </ThemedText>
-          </TouchableOpacity>
-        </View>
-
-        <View style={{ height: 80 }} />
-      </ScrollView>
-    </View>
-  );
+    );
 }

@@ -1,6 +1,7 @@
 import {useInfiniteQuery, useQuery, useQueryClient} from '@tanstack/react-query';
 import axios from 'axios';
 import {API_ENDPOINTS, ENV} from '@/env';
+import {socketAuthQuery} from '@/utils/session';
 
 // Types
 export type CropPrice = {
@@ -232,7 +233,7 @@ export const sendChatMessageSocket = (
     onError?: (error: Error) => void
 ) => {
     try {
-        const ws = new WebSocket(`${ENV.SOCKET_URL}/chat/${threadId}`);
+        const ws = new WebSocket(`${ENV.SOCKET_URL}/chat/${threadId}?${socketAuthQuery()}`);
 
         let fullText = "";
         ws.onopen = () => {
@@ -243,6 +244,13 @@ export const sendChatMessageSocket = (
         ws.onmessage = (event) => {
             try {
                 const data = JSON.parse(event.data);
+                if (data.error_code) {
+                    const err = new Error(data.error || data.error_code) as Error & { code?: string };
+                    err.code = data.error_code;
+                    onError?.(err);
+                    ws.close();
+                    return;
+                }
                 if (data.response) {
                     fullText += data.response;
                     onChunk(data.response, fullText);
@@ -288,6 +296,28 @@ export const useCrops = () => {
         staleTime: 1000 * 60 * 30,
     });
 };
+
+// Countries / states / cities for sign-up and profile dropdowns (static data, cache for the session)
+export const useGeoCountries = () => useQuery({
+    queryKey: ['geo', 'countries'],
+    queryFn: async () => (await axios.get<{ countries: GeoCountry[] }>(`${ENV.API_BASE_URL}/geo/countries`)).data.countries,
+    staleTime: Infinity,
+});
+
+export const useGeoStates = (country: string) => useQuery({
+    queryKey: ['geo', 'states', country],
+    queryFn: async () => (await axios.get<{ states: GeoState[] }>(`${ENV.API_BASE_URL}/geo/countries/${country}/states`)).data.states,
+    enabled: Boolean(country),
+    staleTime: Infinity,
+});
+
+export const useGeoCities = (country: string, state: string) => useQuery({
+    queryKey: ['geo', 'cities', country, state],
+    queryFn: async () => (await axios.get<{ cities: string[] }>(
+        `${ENV.API_BASE_URL}/geo/countries/${country}/states/${encodeURIComponent(state)}/cities`)).data.cities,
+    enabled: Boolean(country && state),
+    staleTime: Infinity,
+});
 
 export const usePrices = (filters?: {
     city?: string;
@@ -344,7 +374,7 @@ export const useInfinitePrices = (filters?: {
 };
 
 // Disease Detection API Functions
-export const detectDisease = async (imageUri: string): Promise<DiseaseDetectionResponse> => {
+export const detectDisease = async ({imageUri, clientId}: { imageUri: string; clientId: string }): Promise<DiseaseDetectionResponse> => {
     const formData = new FormData();
 
     // Extract filename from URI
@@ -358,6 +388,7 @@ export const detectDisease = async (imageUri: string): Promise<DiseaseDetectionR
     } as any;
 
     formData.append('file', file);
+    formData.append('client_id', clientId);
 
     const response = await axios.post(API_ENDPOINTS.PREDICT, formData, {
         headers: {
@@ -381,3 +412,54 @@ export const useDiseaseClasses = () => {
     });
 };
 
+
+
+// ── Accounts ─────────────────────────────────────────────────────────────────
+export type User = {
+    id: string; name: string; email: string; email_verified: boolean; phone: string;
+    country_code: string; country: string; state_code: string; state: string; city: string; created_at?: string;
+};
+export type SignupBody = {
+    name: string; email: string; phone: string; phone_country: string; password: string;
+    country: string; state: string; city: string;
+};
+export type LocationBody = { country: string; state: string; city: string };
+export type GeoCountry = { code: string; name: string; flag: string; dial: string };
+export type GeoState = { code: string; name: string };
+export type AuthResponse = { token: string; user: User };
+export type Usage = { guest: boolean; usage: null | Record<'scan' | 'chat', { used: number; limit: number }> };
+export type ChatThread = { thread_id: string; title: string; last_message: string; updated_at: string };
+export type ThreadMessage = { sender: 'user' | 'ai'; message: string; timestamp: string };
+
+export const signupApi = async (body: SignupBody) =>
+    (await axios.post<{ verification_sent: boolean; email: string }>(`${ENV.API_BASE_URL}/auth/signup`, body)).data;
+
+export const loginApi = async (body: { identifier: string; phone_country: string; password: string }) =>
+    (await axios.post<AuthResponse>(`${ENV.API_BASE_URL}/auth/login`, body)).data;
+
+export const resendVerificationApi = async (email: string) =>
+    (await axios.post(`${ENV.API_BASE_URL}/auth/resend-verification`, {email})).data;
+
+export const fetchMe = async () => (await axios.get<User>(`${ENV.API_BASE_URL}/auth/me`)).data;
+
+export const updateMeApi = async (body: Partial<LocationBody> & { name?: string }) =>
+    (await axios.patch<User>(`${ENV.API_BASE_URL}/auth/me`, body)).data;
+
+export const fetchUsage = async () => (await axios.get<Usage>(`${ENV.API_BASE_URL}/auth/usage`)).data;
+
+export const fetchScanHistory = async () =>
+    (await axios.get<{ scans: DiseaseScanResult[] }>(`${ENV.API_BASE_URL}/history/scans`)).data.scans;
+
+export const clearScanHistory = async () => {
+    await axios.delete(`${ENV.API_BASE_URL}/history/scans`);
+};
+
+export const fetchChatThreads = async () =>
+    (await axios.get<{ threads: ChatThread[] }>(`${ENV.API_BASE_URL}/history/chats`)).data.threads;
+
+export const fetchThreadMessages = async (threadId: string) =>
+    (await axios.get<{ messages: ThreadMessage[] }>(`${ENV.API_BASE_URL}/history/chats/${threadId}`)).data.messages;
+
+export const deleteChatThread = async (threadId: string) => {
+    await axios.delete(`${ENV.API_BASE_URL}/history/chats/${threadId}`);
+};

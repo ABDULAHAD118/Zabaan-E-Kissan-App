@@ -41,10 +41,11 @@
     "urdu": "اردو (Urdu)"
   },
   "tabs": {
-    "home": "Disease Detection",
+    "home": "Home",
     "chat": "Chat",
     "prices": "Prices",
-    "settings": "Settings"
+    "settings": "Settings",
+    "scan": "Scan"
   },
   "home": {
     "title": "Disease Detection",
@@ -96,7 +97,22 @@
     "corn": "Corn",
     "detectionFailed": "Detection Failed",
     "detectionFailedMessage": "Failed to analyze the image. Please try again.",
-    "and": "and"
+    "and": "and",
+    "greeting": "Assalam-o-Alaikum",
+    "greetingName": "Kissan bhai",
+    "heroTitle": "Is your crop healthy?",
+    "heroSubtitle": "Take a photo of a leaf to check for disease",
+    "scanCrop": "Scan crop",
+    "howItWorks": "How it works",
+    "stepPhoto": "Take photo",
+    "stepCheck": "We check it",
+    "stepTreat": "Get treatment",
+    "justNow": "Just now",
+    "minutesAgo": "{{count}} min ago",
+    "hoursAgo": "{{count}} h ago",
+    "daysAgo": "{{count}} d ago",
+    "notPlantTitle": "No plant found",
+    "notPlantMessage": "This photo doesn't look like a plant. Take a clear, close photo of one crop leaf and try again."
   },
   "chat": {
     "title": "AI Chat",
@@ -113,7 +129,13 @@
     "failedToStopRecording": "Failed to stop recording.",
     "voiceTranscriptionFailed": "Voice transcription failed",
     "stopRecording": "Stop Recording",
-    "thinking": "Thinking"
+    "thinking": "Thinking",
+    "online": "Online",
+    "tryAsking": "Try asking",
+    "suggestion1": "How much urea per acre for wheat?",
+    "suggestion2": "When should I sow cotton?",
+    "suggestion3": "How do I treat yellow rust?",
+    "errorReply": "Sorry, I couldn't reach the server. Try again in a moment."
   },
   "prices": {
     "title": "Market Prices",
@@ -154,7 +176,11 @@
     "filterAdjustMessage": "Adjust or clear your filters to see all results",
     "selectDifferentCity": "Select a different city or check back later",
     "cancel": "Cancel",
-    "confirm": "OK"
+    "confirm": "OK",
+    "subtitle": "Daily mandi rates",
+    "anyDate": "Any date",
+    "searchCrop": "Search crop",
+    "resultsCount": "{{count}} prices found"
   },
   "settings": {
     "title": "Settings",
@@ -196,7 +222,11 @@
     "version": "Version",
     "logout": "Logout",
     "account": "Account Settings",
-    "general": "General Settings"
+    "general": "General Settings",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "Auto"
   },
   "cropDetail": {
     "title": "Crop Details",
@@ -219,10 +249,96 @@
     "maxPrice": "Maximum Price",
     "pricePerKg": "Price per Kg",
     "pricePerMarla": "Price per Marla",
-    "pricePerUnit": "Price per Unit"
+    "pricePerUnit": "Price per Unit",
+    "last7": "Last 7 days",
+    "average": "Average",
+    "changeUp": "Up {{pct}}% from the previous day",
+    "changeDown": "Down {{pct}}% from the previous day",
+    "noChange": "Same as the previous day",
+    "noHistory": "Not enough history yet"
   },
   "scanDetail": {
-    "askChatbot": "Ask AI For More Details"
+    "askChatbot": "Ask AI For More Details",
+    "title": "Scan result",
+    "noData": "No scan data available",
+    "detectedDisease": "Detected disease",
+    "otherPossibilities": "Other possibilities",
+    "scanAgain": "Scan another crop"
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "signupTitle": "Create your free account",
+    "loginSubtitle": "Log in with your email or phone number",
+    "signupSubtitle": "Unlimited scans and chat, with your history saved",
+    "login": "Log in",
+    "signup": "Sign up",
+    "name": "Full name",
+    "phone": "Phone number",
+    "password": "Password",
+    "passwordHint": "At least 6 characters",
+    "city": "City",
+    "noAccount": "New here? Create an account",
+    "haveAccount": "Already have an account? Log in",
+    "continueGuest": "Continue as guest",
+    "guestNote": "Guests get {{scans}} free scans and {{chats}} chat messages",
+    "errorName": "Enter your name",
+    "errorPhone": "Enter a valid mobile number for this country",
+    "errorPassword": "Password must be at least 6 characters",
+    "genericError": "Couldn't reach the server. Check your internet and try again.",
+    "limitScanTitle": "You've used your {{limit}} free scans",
+    "limitChatTitle": "You've used your {{limit}} free messages",
+    "limitBody": "Create a free account to keep scanning and chatting without limits. It takes 30 seconds.",
+    "createAccount": "Create free account",
+    "notNow": "Not now",
+    "guestScansLeft": "{{left}} of {{limit}} free scans left",
+    "guestChatsLeft": "{{left}} of {{limit}} free messages left",
+    "account": "Account",
+    "guestAccount": "You're using the app as a guest",
+    "guestAccountBody": "Create a free account for unlimited use and saved history.",
+    "editProfile": "Edit profile",
+    "logout": "Log out",
+    "logoutConfirm": "Log out of your account?",
+    "save": "Save",
+    "chatHistory": "Chat history",
+    "newChat": "New chat",
+    "noChats": "No saved chats yet",
+    "historyLoginHint": "Log in to save your chats and see them here",
+    "chatLimitReply": "You've used all your free messages. Create a free account to keep chatting.",
+    "sessionExpired": "Your session expired. Please log in again.",
+    "email": "Email",
+    "errorEmail": "Enter a valid email address",
+    "phoneDigits": "{{count}} digits",
+    "selectCountryCode": "Country code",
+    "country": "Country",
+    "state": "State / Province",
+    "selectCountry": "Select country",
+    "selectState": "Select state / province",
+    "selectCity": "Select city",
+    "errorCountry": "Select your country",
+    "errorState": "Select your state / province",
+    "errorCity": "Select your city",
+    "noResults": "Nothing found",
+    "checkEmailTitle": "Check your email",
+    "checkEmailBody": "We sent a verification link to",
+    "checkEmailSpam": "Open the email and tap the link, then come back here and log in. Don't see it? Check your spam folder.",
+    "verifiedLogin": "I've verified, log in",
+    "resendEmail": "Resend email",
+    "resendDone": "Email sent again. Check your inbox.",
+    "differentEmail": "Use a different email"
+  },
+  "updates": {
+    "title": "Update available",
+    "newVersion": "Version {{version}} (build {{build}})",
+    "current": "You have {{version}} ({{build}})",
+    "whatsNew": "What's new",
+    "noNotes": "Bug fixes and improvements.",
+    "updateNow": "Update now",
+    "later": "Later",
+    "downloading": "Downloading… {{percent}}%",
+    "downloadFailed": "Download failed. Check your internet and try again.",
+    "checkButton": "Check for updates",
+    "upToDate": "You're up to date",
+    "upToDateBody": "Version {{version}} ({{build}}) is the latest.",
+    "checkFailed": "Couldn't check for updates"
   }
 }
-

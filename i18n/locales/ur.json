@@ -41,10 +41,11 @@
     "urdu": "اردو"
   },
   "tabs": {
-    "home": "بیماری کی تشخیص",
+    "home": "ہوم",
     "chat": "بات چیت",
     "prices": "قیمتیں",
-    "settings": "ترتیبات"
+    "settings": "ترتیبات",
+    "scan": "اسکین"
   },
   "home": {
     "title": "بیماری کی تشخیص",
@@ -96,7 +97,22 @@
     "corn": "مکئی",
     "detectionFailed": "تشخیص ناکام",
     "detectionFailedMessage": "تصویر کا تجزیہ کرنے میں ناکام۔ دوبارہ کوشش کریں۔",
-    "and": "اور"
+    "and": "اور",
+    "greeting": "السلام علیکم",
+    "greetingName": "کسان بھائی",
+    "heroTitle": "کیا آپ کی فصل صحت مند ہے؟",
+    "heroSubtitle": "بیماری جانچنے کے لیے پتے کی تصویر لیں",
+    "scanCrop": "فصل اسکین کریں",
+    "howItWorks": "یہ کیسے کام کرتا ہے",
+    "stepPhoto": "تصویر لیں",
+    "stepCheck": "ہم جانچتے ہیں",
+    "stepTreat": "علاج جانیں",
+    "justNow": "ابھی",
+    "minutesAgo": "{{count}} منٹ پہلے",
+    "hoursAgo": "{{count}} گھنٹے پہلے",
+    "daysAgo": "{{count}} دن پہلے",
+    "notPlantTitle": "پودا نظر نہیں آیا",
+    "notPlantMessage": "یہ تصویر پودے کی نہیں لگتی۔ فصل کے ایک پتے کی صاف اور قریب سے تصویر لیں اور دوبارہ کوشش کریں۔"
   },
   "chat": {
     "title": "AI بات چیت",
@@ -113,7 +129,13 @@
     "failedToStopRecording": "ریکارڈنگ روکنے میں ناکام۔",
     "voiceTranscriptionFailed": "صوتی ٹرانسکریپشن ناکام",
     "stopRecording": "ریکارڈنگ روکیں",
-    "thinking": "سوچ رہا ہے"
+    "thinking": "سوچ رہا ہے",
+    "online": "آن لائن",
+    "tryAsking": "یہ پوچھ کر دیکھیں",
+    "suggestion1": "گندم کے لیے فی ایکڑ کتنی یوریا ڈالیں؟",
+    "suggestion2": "کپاس کب کاشت کروں؟",
+    "suggestion3": "پیلی کنگی کا علاج کیسے کریں؟",
+    "errorReply": "معذرت، سرور سے رابطہ نہیں ہو سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔"
   },
   "prices": {
     "title": "مارکیٹ کی قیمتیں",
@@ -154,7 +176,11 @@
     "filterAdjustMessage": "تمام نتائج دیکھنے کے لیے اپنے فلٹرز کو ایڈجسٹ کریں یا صاف کریں",
     "selectDifferentCity": "مختلف شہر منتخب کریں یا بعد میں دوبارہ چیک کریں",
     "cancel": "منسوخ کریں",
-    "confirm": "ٹھیک ہے"
+    "confirm": "ٹھیک ہے",
+    "subtitle": "روزانہ منڈی کے نرخ",
+    "anyDate": "کوئی بھی تاریخ",
+    "searchCrop": "فصل تلاش کریں",
+    "resultsCount": "{{count}} قیمتیں ملیں"
   },
   "settings": {
     "title": "ترتیبات",
@@ -196,7 +222,11 @@
     "version": "ورژن",
     "logout": "لاگ آؤٹ",
     "account": "اکاؤنٹ کی ترتیبات",
-    "general": "عمومی ترتیبات"
+    "general": "عمومی ترتیبات",
+    "theme": "تھیم",
+    "themeLight": "لائٹ",
+    "themeDark": "ڈارک",
+    "themeSystem": "خودکار"
   },
   "cropDetail": {
     "title": "فصل کی تفصیلات",
@@ -219,10 +249,96 @@
     "maxPrice": "زیادہ سے زیادہ قیمت",
     "pricePerKg": "قیمت فی کلوگرام",
     "pricePerMarla": "قیمت فی مرلہ",
-    "pricePerUnit": "قیمت فی یونٹ"
+    "pricePerUnit": "قیمت فی یونٹ",
+    "last7": "پچھلے 7 دن",
+    "average": "اوسط",
+    "changeUp": "پچھلے دن سے {{pct}}% زیادہ",
+    "changeDown": "پچھلے دن سے {{pct}}% کم",
+    "noChange": "پچھلے دن جتنی",
+    "noHistory": "ابھی کافی ریکارڈ موجود نہیں"
   },
   "scanDetail": {
-    "askChatbot": "مزید تفصیل کے لیے AI سے پوچھیں"
+    "askChatbot": "مزید تفصیل کے لیے AI سے پوچھیں",
+    "title": "اسکین کا نتیجہ",
+    "noData": "اسکین کا ڈیٹا موجود نہیں",
+    "detectedDisease": "تشخیص شدہ بیماری",
+    "otherPossibilities": "دیگر امکانات",
+    "scanAgain": "دوسری فصل اسکین کریں"
+  },
+  "auth": {
+    "loginTitle": "خوش آمدید",
+    "signupTitle": "اپنا مفت اکاؤنٹ بنائیں",
+    "loginSubtitle": "اپنے ای میل یا فون نمبر سے لاگ ان کریں",
+    "signupSubtitle": "لامحدود اسکین اور چیٹ، اور آپ کی ہسٹری محفوظ",
+    "login": "لاگ ان",
+    "signup": "سائن اپ",
+    "name": "پورا نام",
+    "phone": "فون نمبر",
+    "password": "پاس ورڈ",
+    "passwordHint": "کم از کم 6 حروف",
+    "city": "شہر",
+    "noAccount": "نئے ہیں؟ اکاؤنٹ بنائیں",
+    "haveAccount": "پہلے سے اکاؤنٹ ہے؟ لاگ ان کریں",
+    "continueGuest": "بطور مہمان جاری رکھیں",
+    "guestNote": "مہمان کو {{scans}} مفت اسکین اور {{chats}} چیٹ پیغامات ملتے ہیں",
+    "errorName": "اپنا نام درج کریں",
+    "errorPhone": "اس ملک کا درست موبائل نمبر لکھیں",
+    "errorPassword": "پاس ورڈ کم از کم 6 حروف کا ہو",
+    "genericError": "سرور سے رابطہ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔",
+    "limitScanTitle": "آپ کے {{limit}} مفت اسکین ختم ہو گئے",
+    "limitChatTitle": "آپ کے {{limit}} مفت پیغامات ختم ہو گئے",
+    "limitBody": "بغیر حد کے اسکین اور چیٹ جاری رکھنے کے لیے مفت اکاؤنٹ بنائیں۔ صرف 30 سیکنڈ لگتے ہیں۔",
+    "createAccount": "مفت اکاؤنٹ بنائیں",
+    "notNow": "ابھی نہیں",
+    "guestScansLeft": "{{limit}} میں سے {{left}} مفت اسکین باقی",
+    "guestChatsLeft": "{{limit}} میں سے {{left}} مفت پیغامات باقی",
+    "account": "اکاؤنٹ",
+    "guestAccount": "آپ بطور مہمان ایپ استعمال کر رہے ہیں",
+    "guestAccountBody": "لامحدود استعمال اور محفوظ ہسٹری کے لیے مفت اکاؤنٹ بنائیں۔",
+    "editProfile": "پروفائل میں ترمیم",
+    "logout": "لاگ آؤٹ",
+    "logoutConfirm": "کیا آپ لاگ آؤٹ کرنا چاہتے ہیں؟",
+    "save": "محفوظ کریں",
+    "chatHistory": "چیٹ ہسٹری",
+    "newChat": "نئی چیٹ",
+    "noChats": "ابھی کوئی محفوظ چیٹ نہیں",
+    "historyLoginHint": "اپنی چیٹس محفوظ کرنے اور یہاں دیکھنے کے لیے لاگ ان کریں",
+    "chatLimitReply": "آپ کے مفت پیغامات ختم ہو گئے۔ چیٹ جاری رکھنے کے لیے مفت اکاؤنٹ بنائیں۔",
+    "sessionExpired": "آپ کا سیشن ختم ہو گیا۔ دوبارہ لاگ ان کریں۔",
+    "email": "ای میل",
+    "errorEmail": "درست ای میل ایڈریس لکھیں",
+    "phoneDigits": "{{count}} ہندسے",
+    "selectCountryCode": "ملک کا کوڈ",
+    "country": "ملک",
+    "state": "صوبہ / ریاست",
+    "selectCountry": "ملک منتخب کریں",
+    "selectState": "صوبہ منتخب کریں",
+    "selectCity": "شہر منتخب کریں",
+    "errorCountry": "اپنا ملک منتخب کریں",
+    "errorState": "اپنا صوبہ منتخب کریں",
+    "errorCity": "اپنا شہر منتخب کریں",
+    "noResults": "کچھ نہیں ملا",
+    "checkEmailTitle": "اپنی ای میل دیکھیں",
+    "checkEmailBody": "ہم نے تصدیقی لنک بھیجا ہے",
+    "checkEmailSpam": "ای میل کھولیں اور لنک پر ٹیپ کریں، پھر یہاں واپس آ کر لاگ ان کریں۔ نہیں ملی؟ اسپیم فولڈر دیکھیں۔",
+    "verifiedLogin": "تصدیق ہو گئی، لاگ ان کریں",
+    "resendEmail": "ای میل دوبارہ بھیجیں",
+    "resendDone": "ای میل دوبارہ بھیج دی گئی۔ ان باکس دیکھیں۔",
+    "differentEmail": "دوسری ای میل استعمال کریں"
+  },
+  "updates": {
+    "title": "نیا ورژن دستیاب ہے",
+    "newVersion": "ورژن {{version}} (بلڈ {{build}})",
+    "current": "آپ کے پاس {{version}} ({{build}}) ہے",
+    "whatsNew": "نیا کیا ہے",
+    "noNotes": "خرابیوں کی درستگی اور بہتری۔",
+    "updateNow": "ابھی اپڈیٹ کریں",
+    "later": "بعد میں",
+    "downloading": "ڈاؤن لوڈ ہو رہا ہے… {{percent}}%",
+    "downloadFailed": "ڈاؤن لوڈ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔",
+    "checkButton": "اپڈیٹ چیک کریں",
+    "upToDate": "آپ کے پاس تازہ ترین ورژن ہے",
+    "upToDateBody": "ورژن {{version}} ({{build}}) تازہ ترین ہے۔",
+    "checkFailed": "اپڈیٹ چیک نہیں ہو سکی"
   }
 }
-

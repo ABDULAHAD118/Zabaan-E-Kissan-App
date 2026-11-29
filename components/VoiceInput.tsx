@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import {ActivityIndicator, Alert, Linking, Modal, TouchableOpacity, View} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemedText } from './ThemedText';
-import { useColorScheme } from '@/hooks/useColorScheme';
-import { getColor, getSpacing } from '@/utils/styles';
+import { AppButton, useColors } from '@/components/ui/kit';
 import { useTranslation } from 'react-i18next';
 import {useMutation} from '@tanstack/react-query';
 import {
@@ -22,7 +21,6 @@ interface VoiceInputProps {
 }
 
 export default function VoiceInput({ onTranscript, disabled = false }: VoiceInputProps) {
-    const colorScheme = useColorScheme() ?? 'light';
     const { t } = useTranslation();
     const {language} = useLanguage();
 
@@ -118,6 +116,7 @@ export default function VoiceInput({ onTranscript, disabled = false }: VoiceInpu
     };
 
     const isRecording = recorderState.isRecording;
+    const {c} = useColors();
 
     return (
         <>
@@ -125,76 +124,39 @@ export default function VoiceInput({ onTranscript, disabled = false }: VoiceInpu
                 style={{
                     alignItems: 'center',
                     justifyContent: 'center',
-                    width: 40,
-                    height: 40,
-                    borderRadius: 20,
-                    backgroundColor: isRecording
-                        ? getColor(colorScheme, 'error')
-                        : getColor(colorScheme, 'primary'),
-                    marginRight: getSpacing('xs'),
+                    width: 50,
+                    height: 50,
+                    borderRadius: 25,
+                    backgroundColor: isRecording ? c.error : c.accent,
                     opacity: disabled ? 0.5 : 1,
                 }}
                 onPress={isRecording ? stopRecording : startRecording}
                 disabled={disabled || isProcessing}
-                activeOpacity={0.7}
+                accessibilityLabel={t('chat.voiceInput')}
+                activeOpacity={0.8}
             >
                 {isProcessing ? (
-                    <ActivityIndicator size="small" color={getColor(colorScheme, 'buttonText')} />
+                    <ActivityIndicator size="small" color={c.onAccent} />
                 ) : (
-                    <Ionicons
-                        name={isRecording ? 'mic' : 'mic-outline'}
-                        size={20}
-                        color={getColor(colorScheme, 'buttonText')}
-                    />
+                    <Ionicons name="mic" size={22} color={isRecording ? '#FFFFFF' : c.onAccent} />
                 )}
             </TouchableOpacity>
 
-            <Modal
-                transparent
-                visible={isRecording}
-                animationType="fade"
-                onRequestClose={handleCancel}
-            >
-                <View style={{
-                    flex: 1,
-                    backgroundColor: 'rgba(0,0,0,0.7)',
-                    justifyContent: 'center',
-                    alignItems: 'center'
-                }}>
-                    <View style={{
-                        backgroundColor: getColor(colorScheme, 'surface'),
-                        borderRadius: 20,
-                        padding: getSpacing('lg'),
-                        alignItems: 'center',
-                        width: '85%',
-                    }}>
-                        <Ionicons
-                            name="mic"
-                            size={40}
-                            color={getColor(colorScheme, 'primary')}
-                        />
-
-                        <ThemedText style={{ marginVertical: 20 }}>
+            <Modal transparent visible={isRecording} animationType="fade" onRequestClose={handleCancel}>
+                <View style={{ flex: 1, backgroundColor: c.overlay, justifyContent: 'center', alignItems: 'center', padding: 32 }}>
+                    <View style={{ backgroundColor: c.surface, borderRadius: 28, padding: 28, alignItems: 'center', width: '100%', maxWidth: 360 }}>
+                        <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: c.errorSoft, alignItems: 'center', justifyContent: 'center' }}>
+                            <View style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: c.error, alignItems: 'center', justifyContent: 'center' }}>
+                                <Ionicons name="mic" size={32} color="#FFFFFF" />
+                            </View>
+                        </View>
+                        <ThemedText style={{ fontSize: 18, fontWeight: '600', color: c.text, marginTop: 18 }}>
                             {isProcessing ? t('common.loading') : t('chat.listening')}
                         </ThemedText>
-
-                        <TouchableOpacity
-                            style={{
-                                backgroundColor: getColor(colorScheme, 'error'),
-                                paddingHorizontal: getSpacing('lg'),
-                                paddingVertical: getSpacing('md'),
-                                borderRadius: 24,
-                            }}
-                            onPress={stopRecording}
-                            disabled={isProcessing}
-                        >
-                            <ThemedText style={{
-                                color: getColor(colorScheme, 'buttonText'),
-                                fontWeight: '600'
-                            }}>
-                                {t('chat.stopRecording')}
-                            </ThemedText>
-                        </TouchableOpacity>
+                        <ThemedText style={{ fontSize: 14, color: c.textSecondary, marginTop: 4, marginBottom: 20 }}>
+                            {Math.floor((recorderState.durationMillis ?? 0) / 1000)}s
+                        </ThemedText>
+                        <AppButton label={t('chat.stopRecording')} icon="stop" variant="danger" onPress={stopRecording} disabled={isProcessing} style={{ alignSelf: 'stretch' }} />
                     </View>
                 </View>
             </Modal>

@@ -3,7 +3,7 @@ import cropTranslations from "@/assets/translations/crops-ur.json";
 import cityTranslations from "@/assets/translations/cities-ur.json";
 import { CropPrice } from "@/hooks/useApi";
 import { ColorScheme } from "@/constants/Colors";
-import { getColor } from "@/utils/styles";
+import { fontFamilyFor, getColor, urduLineHeight } from "@/utils/styles";
 
 export const getCleanCropName = (cropString: string) => {
         return cropString.replace(/^\d+/, '').trim();
@@ -253,72 +253,40 @@ export const formatTime = (date: Date): string => {
     });
 };
 
-export const getChatMarkdownStyles = (colorScheme: ColorScheme) => ({
-    body: {
-        color: getColor(colorScheme, 'primary'),
-        fontSize: 16,
-        fontWeight: '400' as const,
-    },
-    heading1: {
-        color: getColor(colorScheme, 'primary'),
-        fontSize: 24,
-        fontWeight: '600' as const,
-        marginTop: 8,
-        marginBottom: 10,
-    },
-    heading2: {
-        color: getColor(colorScheme, 'primary'),
-        fontSize: 20,
-        fontWeight: '600' as const,
-        marginTop: 8,
-        marginBottom: 8,
-    },
-    heading3: {
-        color: getColor(colorScheme, 'primary'),
-        fontSize: 18,
-        fontWeight: '600' as const,
-        marginTop: 6,
-        marginBottom: 6,
-    },
-    heading4: {
-        color: getColor(colorScheme, 'primary'),
-        fontSize: 16,
-        fontWeight: '600' as const,
-        marginTop: 6,
-        marginBottom: 6,
-    },
-    paragraph: {
-        marginTop: 0,
-        marginBottom: 8,
-    },
-    strong: {
-        color: getColor(colorScheme, 'primary'),
-        fontWeight: '600' as const,
-    },
-    em: {
-        color: getColor(colorScheme, 'primary'),
-        fontStyle: 'italic' as const,
-    },
-    bullet_list: {
-        marginTop: 0,
-        marginBottom: 8,
-    },
-    ordered_list: {
-        marginTop: 0,
-        marginBottom: 8,
-    },
-    code_inline: {
-        backgroundColor: getColor(colorScheme, 'surface'),
-        color: getColor(colorScheme, 'primary'),
-        borderRadius: 4,
-        paddingHorizontal: 4,
-        paddingVertical: 2,
-    },
-    code_block: {
-        backgroundColor: getColor(colorScheme, 'surface'),
-        color: getColor(colorScheme, 'primary'),
-        borderRadius: 8,
-        padding: 10,
-    },
-});
-
+export const getChatMarkdownStyles = (colorScheme: ColorScheme, urdu: boolean = false) => {
+    const text = getColor(colorScheme, 'text');
+    const strongColor = getColor(colorScheme, 'primary');
+    const f = (w: number) => fontFamilyFor(w, urdu);
+    // Nastaliq needs its full line box or Android clips the glyphs
+    const lh = (size: number) => (urdu ? urduLineHeight(size) : Math.round(size * 1.5));
+    const heading = (size: number) => ({color: text, fontSize: size, fontFamily: f(700), lineHeight: lh(size), marginTop: 6, marginBottom: 6});
+    return {
+        body: {color: text, fontSize: 15, fontFamily: f(400), lineHeight: lh(15)},
+        heading1: heading(20),
+        heading2: heading(18),
+        heading3: heading(16),
+        heading4: heading(15),
+        paragraph: {marginTop: 0, marginBottom: 6},
+        strong: {color: strongColor, fontFamily: f(700), fontWeight: 'normal' as const},
+        em: {fontStyle: 'italic' as const},
+        bullet_list: {marginTop: 0, marginBottom: 6},
+        ordered_list: {marginTop: 0, marginBottom: 6},
+        bullet_list_icon: {color: strongColor},
+        ordered_list_icon: {color: strongColor},
+        hr: {backgroundColor: getColor(colorScheme, 'divider')},
+        code_inline: {
+            backgroundColor: getColor(colorScheme, 'surfaceVariant'),
+            color: text,
+            borderRadius: 4,
+            paddingHorizontal: 4,
+        },
+        code_block: {
+            backgroundColor: getColor(colorScheme, 'surfaceVariant'),
+            color: text,
+            borderRadius: 8,
+            padding: 10,
+        },
+        table: {borderColor: getColor(colorScheme, 'border'), borderRadius: 8},
+        tr: {borderColor: getColor(colorScheme, 'border')},
+    };
+};

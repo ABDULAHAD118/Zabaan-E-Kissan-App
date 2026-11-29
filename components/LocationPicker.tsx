@@ -222,7 +222,7 @@ export default function LocationPicker({
                             <Ionicons
                                 name="arrow-back"
                                 size={24}
-                                color="#fff"
+                                color={getColor(colorScheme, 'buttonText')}
                             />
                         </TouchableOpacity>
 
@@ -230,7 +230,7 @@ export default function LocationPicker({
                             style={{
                                 ...getTextStyle(colorScheme, 'heading'),
                                 fontSize: 20,
-                                color: '#fff',
+                                color: getColor(colorScheme, 'buttonText'),
                                 marginLeft: 10,
                             }}
                         >
@@ -243,12 +243,13 @@ export default function LocationPicker({
                         <TextInput
                             style={{
                                 ...getInputStyle(colorScheme),
-                                backgroundColor: '#fff',
+                                backgroundColor: getColor(colorScheme, 'surface'),
                                 borderRadius: 12,
                                 textAlign: isUrdu ? 'right' : 'left',
                                 writingDirection: isUrdu ? 'rtl' : 'ltr',
                             }}
                             placeholder={t('location.searchCity')}
+                            placeholderTextColor={getColor(colorScheme, 'textTertiary')}
                             value={searchQuery}
                             onChangeText={handleSearchChange}
                         />
@@ -260,7 +261,7 @@ export default function LocationPicker({
                         <ScrollView
                             style={{
                                 maxHeight: 150,
-                                backgroundColor: '#fff',
+                                backgroundColor: getColor(colorScheme, 'surface'),
                                 borderRadius: 12,
                                 marginTop: 10,
                             }}

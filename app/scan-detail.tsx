@@ -1,37 +1,43 @@
-import React from "react";
-import {
-    ScrollView,
-    TouchableOpacity,
-    View,
-    Image,
-    StatusBar
-} from "react-native";
-import {ThemedText} from "@/components/ThemedText";
-import {useColorScheme} from "@/hooks/useColorScheme";
+import React, {useState} from "react";
+import {Image, ScrollView, TouchableOpacity, View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {useTranslation} from "react-i18next";
 import {useLocalSearchParams, useRouter} from 'expo-router';
-import {
-    getContainerStyle,
-    getHeaderStyle,
-    getTextStyle,
-    getColor,
-    getSpacing
-} from "@/utils/styles";
+import {ThemedText} from "@/components/ThemedText";
+import {AppButton, Badge, Card, EmptyState, IconCircle, ScreenHeader, useColors} from "@/components/ui/kit";
+import {radius, spacing} from "@/utils/styles";
 import {DiseaseScanResult} from "@/hooks/useApi";
 
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+function Section({icon, title, children, initiallyOpen = false}: { icon: IconName; title: string; children: React.ReactNode; initiallyOpen?: boolean }) {
+    const {c} = useColors();
+    const [open, setOpen] = useState(initiallyOpen);
+    return (
+        <Card style={{padding: 0}}>
+            <TouchableOpacity onPress={() => setOpen(!open)} activeOpacity={0.7} accessibilityRole="button" accessibilityState={{expanded: open}}
+                              style={{flexDirection: 'row', alignItems: 'center', gap: 12, padding: spacing.md}}>
+                <IconCircle name={icon} size={36}/>
+                <ThemedText style={{flex: 1, fontSize: 16, fontWeight: '600', color: c.text}}>{title}</ThemedText>
+                <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={c.textSecondary}/>
+            </TouchableOpacity>
+            {open && <View style={{paddingHorizontal: spacing.md, paddingBottom: spacing.md}}>{children}</View>}
+        </Card>
+    );
+}
+
 export default function ScanDetailScreen() {
-    const colorScheme = useColorScheme() ?? "light";
+    const {c} = useColors();
     const {t, i18n} = useTranslation();
     const router = useRouter();
     const params = useLocalSearchParams();
+    const isUrdu = i18n.language === 'ur';
 
-    // Parse the scan data from params
     const detectionResult: DiseaseScanResult | null = params.scan ? JSON.parse(decodeURIComponent(params.scan as string)) : null;
 
     const buildScanPrompt = (scan: DiseaseScanResult) => {
         const cropDisease = scan.predicted_class.replace(/_/g, ' ');
-        if (i18n.language === 'ur') {
+        if (isUrdu) {
             return [
                 `میری فصل اسکین رپورٹ کی تفصیل:`,
                 `بیماری: ${cropDisease}`,
@@ -43,7 +49,6 @@ export default function ScanDetailScreen() {
                 `براہ کرم کسان کے لیے آسان زبان میں مکمل رہنمائی دیں: وجہ، فوری علاج، اگلے 7 دن کا پلان، اور احتیاطی تدابیر۔`,
             ].join('\n');
         }
-
         return [
             `Here are my crop scan details:`,
             `Detected disease: ${cropDisease}`,
@@ -58,158 +63,88 @@ export default function ScanDetailScreen() {
 
     const handleAskChatbot = () => {
         if (!detectionResult) return;
-
-        const prompt = buildScanPrompt(detectionResult);
         router.push({
             pathname: '/(tabs)/chat',
-            params: {
-                scanPrompt: prompt,
-                scanNonce: `${detectionResult.id || Date.now()}`,
-            }
+            params: {scanPrompt: buildScanPrompt(detectionResult), scanNonce: `${detectionResult.id || Date.now()}`},
         });
     };
 
     if (!detectionResult) {
         return (
-            <View style={[getContainerStyle(colorScheme), {flex: 1, justifyContent: 'center', alignItems: 'center'}]}>
-                <ThemedText style={{...getTextStyle(colorScheme, 'heading'), color: getColor(colorScheme, 'text')}}>
-                    No scan data available
-                </ThemedText>
+            <View style={{flex: 1, backgroundColor: c.background}}>
+                <ScreenHeader title={t('scanDetail.title')} onBack={() => router.back()}/>
+                <EmptyState icon="alert-circle-outline" title={t('scanDetail.noData')}/>
             </View>
         );
     }
 
+    const healthy = detectionResult.is_healthy;
+    const description = isUrdu ? (detectionResult.description_ur || detectionResult.description) : detectionResult.description;
+    const action = isUrdu ? (detectionResult.recommended_action_ur || detectionResult.recommended_action) : detectionResult.recommended_action;
+    const others = (detectionResult.top_3_predictions ?? []).filter(p => p.class_name !== detectionResult.predicted_class);
+    const pct = Math.max(0, Math.min(100, detectionResult.confidence_percent));
+
     return (
-        <View style={[getContainerStyle(colorScheme), {flex: 1}]}>
-            <StatusBar barStyle="light-content" backgroundColor={getColor(colorScheme, 'primary')} />
+        <View style={{flex: 1, backgroundColor: c.background}}>
+            <ScreenHeader title={t('scanDetail.title')} onBack={() => router.back()}/>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingHorizontal: spacing.md, paddingBottom: 40}}>
+                {detectionResult.imageUri ? (
+                    <Image source={{uri: detectionResult.imageUri}} style={{width: '100%', height: 240, borderRadius: radius.xl, backgroundColor: c.surfaceVariant}}/>
+                ) : null}
 
-            {/* Header */}
-            <View style={[getHeaderStyle(colorScheme), {paddingVertical: getSpacing('sm')}]}>
-                <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
-                    <TouchableOpacity onPress={() => router.back()} style={{flexDirection: 'row', alignItems: 'center'}}>
-                        <Ionicons name="chevron-back" size={24} color={getColor(colorScheme, 'buttonText')}/>
-                        <ThemedText style={{...getTextStyle(colorScheme, 'body'), color: getColor(colorScheme, 'buttonText'), marginLeft: getSpacing('xs')}}>
-                            Back
-                        </ThemedText>
-                    </TouchableOpacity>
-                    <ThemedText style={{...getTextStyle(colorScheme, 'title'), fontSize: 24, fontWeight: '600', color: getColor(colorScheme, 'buttonText')}}>
-                        Scan Details
-                    </ThemedText>
-                    <View style={{width: 60}} />
-                </View>
-            </View>
+                {/* Result */}
+                <Card style={{marginTop: detectionResult.imageUri ? -36 : 0, marginHorizontal: detectionResult.imageUri ? 12 : 0}}>
+                    <Badge label={healthy ? t('home.healthy') : t('home.diseaseDetected')} tone={healthy ? 'success' : 'error'}
+                           icon={healthy ? 'checkmark-circle' : 'warning'}/>
+                    <ThemedText style={{fontSize: 13, color: c.textSecondary, marginTop: 10}}>{t('scanDetail.detectedDisease')}</ThemedText>
+                    <ThemedText style={{fontSize: 22, fontWeight: '700', color: c.text}}>{detectionResult.predicted_class.replace(/_/g, ' ')}</ThemedText>
 
-            <ScrollView style={getContainerStyle(colorScheme)} showsVerticalScrollIndicator={false}>
-                <View style={{padding: getSpacing('md')}}>
-                    {/* Image */}
-                    {detectionResult.imageUri && (
-                        <Image
-                            source={{uri: detectionResult.imageUri}}
-                            style={{width: '100%', height: 250, borderRadius: 12, marginBottom: getSpacing('lg')}}
-                        />
-                    )}
-
-                    {/* Status Badge */}
-                    <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: getSpacing('lg')}}>
-                        <View style={{flex: 1, padding: getSpacing('md'), borderRadius: 12, backgroundColor: detectionResult.is_healthy ? getColor(colorScheme, 'success') : getColor(colorScheme, 'warning')}}>
-                            <ThemedText style={{fontSize: 24, fontWeight: 'bold', color: getColor(colorScheme, 'buttonText'), textAlign: 'center'}}>
-                                {detectionResult.status}
-                            </ThemedText>
-                        </View>
+                    <View style={{flexDirection: 'row', justifyContent: 'space-between', marginTop: 14, marginBottom: 6}}>
+                        <ThemedText style={{fontSize: 13, color: c.textSecondary}}>{t('home.confidenceLevel')}</ThemedText>
+                        <ThemedText style={{fontSize: 13, fontWeight: '700', color: c.primary}}>{pct.toFixed(1)}%</ThemedText>
+                    </View>
+                    <View style={{height: 8, borderRadius: 4, backgroundColor: c.surfaceVariant, overflow: 'hidden'}}>
+                        <View style={{height: 8, width: `${pct}%`, borderRadius: 4, backgroundColor: healthy ? c.success : c.primary}}/>
                     </View>
 
-                    {/* Disease Name */}
-                    <View style={{marginBottom: getSpacing('lg')}}>
-                        <ThemedText style={{...getTextStyle(colorScheme, 'caption'), color: getColor(colorScheme, 'textSecondary'), marginBottom: getSpacing('xs')}}>
-                            Detected Disease
-                        </ThemedText>
-                        <ThemedText style={{...getTextStyle(colorScheme, 'heading'), color: getColor(colorScheme, 'text'), fontSize: 28}}>
-                            {detectionResult.predicted_class.replace(/_/g, ' ')}
-                        </ThemedText>
-                    </View>
-
-                    {/* Confidence with Progress Bar */}
-                    <View style={{marginBottom: getSpacing('lg')}}>
-                        <View style={{flexDirection: 'row', justifyContent: 'space-between', marginBottom: getSpacing('xs')}}>
-                            <ThemedText style={{...getTextStyle(colorScheme, 'body'), fontWeight: '600', color: getColor(colorScheme, 'text')}}>
-                                {t('home.confidenceLevel')}
-                            </ThemedText>
-                            <ThemedText style={{...getTextStyle(colorScheme, 'body'), fontWeight: '600', color: getColor(colorScheme, 'primary')}}>
-                                {detectionResult.confidence_percent.toFixed(2)}%
-                            </ThemedText>
+                    {!healthy && detectionResult.severity_range ? (
+                        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14}}>
+                            <Ionicons name="pulse" size={16} color={c.warning}/>
+                            <ThemedText style={{fontSize: 13, color: c.textSecondary}}>{t('home.severityRange')}:</ThemedText>
+                            <ThemedText style={{fontSize: 13, fontWeight: '600', color: c.text}}>{detectionResult.severity_range}</ThemedText>
                         </View>
-                        <View style={{height: 10, backgroundColor: getColor(colorScheme, 'outline'), borderRadius: 5, overflow: 'hidden'}}>
-                            <View style={{height: '100%', width: `${detectionResult.confidence_percent}%`, backgroundColor: getColor(colorScheme, 'primary')}}/>
-                        </View>
-                    </View>
+                    ) : null}
+                </Card>
 
-                    {/* Severity Range */}
-                    {!detectionResult.is_healthy && (
-                        <View style={{marginBottom: getSpacing('lg')}}>
-                            <ThemedText style={{...getTextStyle(colorScheme, 'caption'), color: getColor(colorScheme, 'textSecondary'), marginBottom: getSpacing('xs')}}>
-                                {t('home.severityRange')}
-                            </ThemedText>
-                            <ThemedText style={{...getTextStyle(colorScheme, 'body'), color: getColor(colorScheme, 'text'), fontSize: 16}}>
-                                {detectionResult.severity_range}
-                            </ThemedText>
-                        </View>
-                    )}
+                {!healthy && action ? (
+                    <Section icon="medkit" title={t('home.recommendedAction')} initiallyOpen>
+                        <ThemedText style={{fontSize: 15, color: c.text, lineHeight: isUrdu ? undefined : 22}}>{action}</ThemedText>
+                    </Section>
+                ) : null}
 
-                    {/* Description */}
-                    <View style={{marginBottom: getSpacing('lg')}}>
-                        <ThemedText style={{...getTextStyle(colorScheme, 'body'), fontWeight: '600', color: getColor(colorScheme, 'text'), marginBottom: getSpacing('sm')}}>
-                            {t('home.description')}
-                        </ThemedText>
-                        <ThemedText style={{...getTextStyle(colorScheme, 'body'), color: getColor(colorScheme, 'text')}}>
-                            {i18n.language === 'ur' ? detectionResult.description_ur : detectionResult.description}
-                        </ThemedText>
-                    </View>
+                {description ? (
+                    <Section icon="document-text" title={t('home.description')} initiallyOpen={healthy}>
+                        <ThemedText style={{fontSize: 15, color: c.textSecondary, lineHeight: isUrdu ? undefined : 22}}>{description}</ThemedText>
+                    </Section>
+                ) : null}
 
-                    {/* Recommended Actions */}
-                    {!detectionResult.is_healthy && (
-                        <View style={{marginBottom: getSpacing('lg'), padding: getSpacing('md'), borderRadius: 12, backgroundColor: getColor(colorScheme, 'highlight'), borderWidth: 2, borderColor: getColor(colorScheme, 'primary')}}>
-                            <ThemedText style={{...getTextStyle(colorScheme, 'body'), fontWeight: '600', color: getColor(colorScheme, 'primary'), marginBottom: getSpacing('sm')}}>
-                                ⚡ {t('home.recommendedAction')}
-                            </ThemedText>
-                            <ThemedText style={{...getTextStyle(colorScheme, 'body'), color: getColor(colorScheme, 'primary')}}>
-                                {i18n.language === 'ur' ? detectionResult.recommended_action_ur : detectionResult.recommended_action}
-                            </ThemedText>
-                        </View>
-                    )}
+                {others.length > 0 && (
+                    <Section icon="list" title={t('scanDetail.otherPossibilities')}>
+                        {others.map((p) => (
+                            <View key={p.class_name} style={{flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6}}>
+                                <ThemedText style={{fontSize: 14, color: c.text}}>{p.class_name.replace(/_/g, ' ')}</ThemedText>
+                                <ThemedText style={{fontSize: 14, color: c.textSecondary}}>
+                                    {p.confidence.toFixed(1)}%
+                                </ThemedText>
+                            </View>
+                        ))}
+                    </Section>
+                )}
 
-
-                    <TouchableOpacity
-                        style={{
-                            backgroundColor: getColor(colorScheme, 'primary'),
-                            borderRadius: 12,
-                            paddingVertical: getSpacing('md'),
-                            paddingHorizontal: getSpacing('md'),
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            marginBottom: getSpacing('lg')
-                        }}
-                        activeOpacity={0.8}
-                        onPress={handleAskChatbot}
-                    >
-                        <Ionicons name="chatbubble-ellipses" size={18} color={getColor(colorScheme, 'buttonText')} />
-                        <ThemedText style={{
-                            ...getTextStyle(colorScheme, 'body'),
-                            color: getColor(colorScheme, 'buttonText'),
-                            fontWeight: '700',
-                            marginLeft: getSpacing('sm')
-                        }}>
-                            {t('scanDetail.askChatbot')}
-                        </ThemedText>
-                    </TouchableOpacity>
-
-                    {/* Spacer */}
-                    <View style={{height: getSpacing('lg')}} />
-                </View>
+                <AppButton label={t('scanDetail.askChatbot')} icon="chatbubble-ellipses" onPress={handleAskChatbot} style={{marginTop: 4}}/>
+                <AppButton label={t('scanDetail.scanAgain')} icon="camera-outline" variant="outline"
+                           onPress={() => router.navigate({pathname: '/', params: {scan: String(Date.now())}})} style={{marginTop: 10}}/>
             </ScrollView>
         </View>
     );
 }
-
-
-

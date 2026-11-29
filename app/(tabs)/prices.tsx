@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from "react";
 import {
     ScrollView,
+    TextInput,
     TouchableOpacity,
     View,
     ActivityIndicator,
@@ -8,12 +9,12 @@ import {
     Modal,
     FlatList,
     Platform,
-    StatusBar
 } from "react-native";
 import {useRouter} from "expo-router";
 import {ThemedText} from "@/components/ThemedText";
-import {useColorScheme} from "@/hooks/useColorScheme";
-import {Ionicons, FontAwesome6, MaterialIcons} from "@expo/vector-icons";
+import {Ionicons} from "@expo/vector-icons";
+import {AppButton, Card, Chip, EmptyState, ScreenHeader, Sheet, TAB_BAR_SPACE, useColors} from "@/components/ui/kit";
+import {fontFamilyFor, radius, spacing} from "@/utils/styles";
 import {useTranslation} from "react-i18next";
 import {
     useCities,
@@ -21,29 +22,19 @@ import {
     usePrices,
     type CropPrice
 } from "@/hooks/useApi";
-import {
-    getContainerStyle,
-    getHeaderStyle,
-    getSectionStyle,
-    getCardStyle,
-    getCityChipStyle,
-    getPriceCardStyle,
-    getTextStyle,
-    getColor,
-    getSpacing
-} from "@/utils/styles";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import {getDisplayPrice, getCropName, getCityName} from "@/utils/helper";
 
 export default function PricesScreen() {
     const router = useRouter();
-    const colorScheme = useColorScheme() ?? "light";
+    const {c} = useColors();
     const {t, i18n} = useTranslation();
     const [selectedCity, setSelectedCity] = useState<string>("");
     const [selectedCrop, setSelectedCrop] = useState<string>("");
-    const [selectedDateRange, setSelectedDateRange] = useState<string>("");
+    const [, setSelectedDateRange] = useState<string>("");
     const [selectedSpecificDate, setSelectedSpecificDate] = useState<Date | null>(null);
-    const [showFilters, setShowFilters] = useState(false);
+    const [showCityModal, setShowCityModal] = useState(false);
+    const [pickerSearch, setPickerSearch] = useState("");
     const [showCropModal, setShowCropModal] = useState(false);
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [tempPickerDate, setTempPickerDate] = useState(new Date());
@@ -153,7 +144,6 @@ export default function PricesScreen() {
         setSelectedDateRange("");
         setSelectedSpecificDate(null);
         setCurrentPage(1);
-        setShowFilters(false);
     };
 
     // Check if any filters are active
@@ -178,7 +168,6 @@ export default function PricesScreen() {
                 setSelectedSpecificDate(normalized);
                 setSelectedDateRange('specific');
                 setShowDatePicker(false);
-                setShowFilters(!showFilters)
             }
 
             return;
@@ -192,7 +181,6 @@ export default function PricesScreen() {
                 date.getDate()
             );
             setTempPickerDate(normalized);
-            setShowFilters(!showFilters)
         }
     };
 
@@ -227,734 +215,231 @@ export default function PricesScreen() {
     }, [cities, selectedCity]);
 
 
+
+    const lang = i18n.language;
+    const loadingAny = citiesLoading || pricesLoading || cropsLoading;
+    const selectedCityName = cities.find(city => city._id === selectedCity)?.name || '';
+    const query = pickerSearch.trim().toLowerCase();
+    const matches = (name: string) => !query || name.toLowerCase().includes(query) || getCityName(name, lang).toLowerCase().includes(query) || getCropName(name, lang).toLowerCase().includes(query);
+
+    const closePickers = () => {
+        setShowCityModal(false);
+        setShowCropModal(false);
+        setPickerSearch("");
+    };
+
+    const searchBox = (
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.surfaceVariant, borderRadius: radius.md, paddingHorizontal: 12, marginBottom: 10}}>
+            <Ionicons name="search" size={18} color={c.textTertiary}/>
+            <TextInput
+                value={pickerSearch}
+                onChangeText={setPickerSearch}
+                placeholder={t('common.search')}
+                placeholderTextColor={c.textTertiary}
+                style={{flex: 1, height: 46, color: c.text, fontSize: 15, fontFamily: fontFamilyFor(400, false)}}
+            />
+        </View>
+    );
+
+    const pickerRow = (label: string, selected: boolean, onPress: () => void) => (
+        <TouchableOpacity onPress={onPress} activeOpacity={0.7}
+                          style={{flexDirection: 'row', alignItems: 'center', minHeight: 50, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: selected ? c.highlight : 'transparent'}}>
+            <ThemedText style={{flex: 1, fontSize: 16, fontWeight: selected ? '600' : '400', color: selected ? c.primary : c.text}}>{label}</ThemedText>
+            {selected && <Ionicons name="checkmark-circle" size={20} color={c.primary}/>}
+        </TouchableOpacity>
+    );
+
     if (citiesError) {
         return (
-            <View style={getContainerStyle(colorScheme)}>
-                <View style={{
-                    flex: 1,
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    paddingVertical: 80
-                }}>
-                    <MaterialIcons name="error-outline" size={64} color={getColor(colorScheme, 'error')}/>
-                    <ThemedText style={{
-                        marginTop: getSpacing('md'),
-                        textAlign: 'center',
-                        fontSize: 18,
-                        color: getColor(colorScheme, 'error')
-                    }}>
-                        {t('common.error')}
-                    </ThemedText>
-                    <TouchableOpacity
-                        style={{
-                            marginTop: getSpacing('lg'),
-                            paddingHorizontal: getSpacing('lg'),
-                            paddingVertical: getSpacing('md'),
-                            borderRadius: 24,
-                            backgroundColor: getColor(colorScheme, 'primary')
-                        }}
-                        onPress={() => refetchCities()}
-                    >
-                        <ThemedText style={{
-                            color: getColor(colorScheme, 'buttonText'),
-                            fontWeight: '600'
-                        }}>
-                            {t('common.retry')}
-                        </ThemedText>
-                    </TouchableOpacity>
-                </View>
+            <View style={{flex: 1, backgroundColor: c.background}}>
+                <ScreenHeader title={t('prices.title')} subtitle={t('prices.subtitle')}/>
+                <EmptyState icon="cloud-offline-outline" title={t('common.error')} message={t('prices.selectDifferentCity')}>
+                    <AppButton label={t('common.retry')} icon="refresh" onPress={() => refetchCities()}/>
+                </EmptyState>
             </View>
         );
     }
 
     return (
-        <View style={[getContainerStyle(colorScheme), {flex: 1}]}>
-            <StatusBar
-                barStyle="light-content"
-                backgroundColor={getColor(colorScheme, 'primary')}
-            />
-            {/* Fixed Header */}
-            <View style={getHeaderStyle(colorScheme)}>
-                <View style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    marginBottom: getSpacing('sm')
-                }}>
-                    <View style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 18,
-                        backgroundColor: getColor(colorScheme, 'highlight'),
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginRight: getSpacing('sm')
-                    }}>
-                        <Ionicons name="trending-up" size={18} color={getColor(colorScheme, 'primary')}/>
-                    </View>
-                    <View style={{flex: 1}}>
-                        <ThemedText style={{
-                            ...getTextStyle(colorScheme, 'title'),
-                            fontSize: 30,
-                            fontWeight: '600'
-                        }}>
-                            {t('prices.title')}
-                        </ThemedText>
-                    </View>
-                </View>
+        <View style={{flex: 1, backgroundColor: c.background}}>
+            <ScreenHeader title={t('prices.title')} subtitle={t('prices.subtitle')}/>
 
-            </View>
-
-            {/* Filters */}
-            <View style={[getSectionStyle(colorScheme),
-                {
-                    borderBottomColor: getColor(colorScheme, 'outline'),
-                    borderBottomWidth: 1,
-                    paddingBottom: getSpacing('sm'),
-                }
-            ]}>
-                {/* Filter Toggle Button */}
-                <View style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: getSpacing('sm'),
-
-                }}>
-                    <TouchableOpacity
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            paddingHorizontal: getSpacing('md'),
-                            paddingVertical: getSpacing('sm'),
-                            borderRadius: 20,
-                            backgroundColor: hasActiveFilters ? getColor(colorScheme, 'primary') : getColor(colorScheme, 'surface'),
-                            borderWidth: 1,
-                            borderColor: getColor(colorScheme, 'outline')
+            {/* Filter chips */}
+            <View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal: spacing.md, paddingBottom: 12}}>
+                    <Chip
+                        icon="location-outline"
+                        label={isCityFilterActive ? getCityName(selectedCityName, lang) : t('prices.allCities')}
+                        active={isCityFilterActive}
+                        onPress={() => setShowCityModal(true)}
+                        onClear={() => setSelectedCity("")}
+                    />
+                    <Chip
+                        icon="leaf-outline"
+                        label={isCropFilterActive ? getCropName(selectedCrop, lang) : t('prices.allCrops')}
+                        active={isCropFilterActive}
+                        onPress={() => setShowCropModal(true)}
+                        onClear={() => setSelectedCrop("")}
+                    />
+                    <Chip
+                        icon="calendar-outline"
+                        label={selectedSpecificDate ? selectedSpecificDate.toLocaleDateString('en-GB') : t('prices.anyDate')}
+                        active={isDateFilterActive}
+                        onPress={() => {
+                            setTempPickerDate(selectedSpecificDate ?? new Date());
+                            setShowDatePicker(true);
                         }}
-                        onPress={() => setShowFilters(!showFilters)}
-                    >
-                        <Ionicons
-                            name="filter"
-                            size={16}
-                            color={hasActiveFilters ? getColor(colorScheme, 'buttonText') : getColor(colorScheme, 'text')}
-                        />
-                        <ThemedText style={{
-                            marginLeft: getSpacing('xs'),
-                            fontWeight: '600',
-                            color: hasActiveFilters ? getColor(colorScheme, 'buttonText') : getColor(colorScheme, 'text')
-                        }}>
-                            {t('prices.filters')} {hasActiveFilters ? `(${activeFilterCount})` : ''}
-                        </ThemedText>
-                    </TouchableOpacity>
-
+                        onClear={() => {
+                            setSelectedSpecificDate(null);
+                            setSelectedDateRange("");
+                        }}
+                    />
                     {hasActiveFilters && (
-                        <TouchableOpacity
-                            style={{
-                                paddingHorizontal: getSpacing('md'),
-                                paddingVertical: getSpacing('sm'),
-                                borderRadius: 20,
-                                backgroundColor: getColor(colorScheme, 'error'),
-                                flexDirection: 'row',
-                                alignItems: 'center'
-                            }}
-                            onPress={clearAllFilters}
-                        >
-                            <Ionicons name="close" size={16} color={getColor(colorScheme, 'buttonText')}/>
-                            <ThemedText style={{
-                                marginLeft: getSpacing('xs'),
-                                fontWeight: '600',
-                                color: getColor(colorScheme, 'buttonText')
-                            }}>
-                                {t('prices.clearFilters')}
-                            </ThemedText>
+                        <TouchableOpacity onPress={clearAllFilters} style={{minHeight: 40, justifyContent: 'center', paddingHorizontal: 8}}>
+                            <ThemedText style={{fontSize: 14, fontWeight: '600', color: c.error}}>{t('prices.clearFilters')}</ThemedText>
                         </TouchableOpacity>
                     )}
-                </View>
-
-                {hasActiveFilters && (
-                    <View style={{
-                        flexDirection: 'row',
-                        flexWrap: 'wrap',
-                        marginBottom: getSpacing('sm')
-                    }}>
-                        {isCityFilterActive && (
-                            <TouchableOpacity
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    borderWidth: 1,
-                                    borderColor: getColor(colorScheme, 'outline'),
-                                    borderRadius: 16,
-                                    backgroundColor: getColor(colorScheme, 'surface'),
-                                    paddingHorizontal: getSpacing('sm'),
-                                    paddingVertical: getSpacing('xs'),
-                                    marginRight: getSpacing('sm'),
-                                    marginBottom: getSpacing('sm')
-                                }}
-                                onPress={() => setSelectedCity("")}
-                            >
-                                <ThemedText
-                                    style={{color: getColor(colorScheme, 'text')}}>{t('prices.location')}</ThemedText>
-                                <Ionicons name="close" size={14} color={getColor(colorScheme, 'text')}
-                                          style={{marginLeft: 6}}/>
-                            </TouchableOpacity>
-                        )}
-
-                        {isCropFilterActive && (
-                            <TouchableOpacity
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    borderWidth: 1,
-                                    borderColor: getColor(colorScheme, 'outline'),
-                                    borderRadius: 16,
-                                    backgroundColor: getColor(colorScheme, 'surface'),
-                                    paddingHorizontal: getSpacing('sm'),
-                                    paddingVertical: getSpacing('xs'),
-                                    marginRight: getSpacing('sm'),
-                                    marginBottom: getSpacing('sm')
-                                }}
-                                onPress={() => setSelectedCrop("")}
-                            >
-                                <ThemedText
-                                    style={{color: getColor(colorScheme, 'text')}}>{t('prices.cropType')}</ThemedText>
-                                <Ionicons name="close" size={14} color={getColor(colorScheme, 'text')}
-                                          style={{marginLeft: 6}}/>
-                            </TouchableOpacity>
-                        )}
-
-                        {isDateFilterActive && (
-                            <TouchableOpacity
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    borderWidth: 1,
-                                    borderColor: getColor(colorScheme, 'outline'),
-                                    borderRadius: 16,
-                                    backgroundColor: getColor(colorScheme, 'surface'),
-                                    paddingHorizontal: getSpacing('sm'),
-                                    paddingVertical: getSpacing('xs'),
-                                    marginBottom: getSpacing('sm')
-                                }}
-                                onPress={() => {
-                                    setSelectedSpecificDate(null);
-                                    setSelectedDateRange("");
-                                }}
-                            >
-                                <ThemedText
-                                    style={{color: getColor(colorScheme, 'text')}}>{t('prices.date')}</ThemedText>
-                                <Ionicons name="close" size={14} color={getColor(colorScheme, 'text')}
-                                          style={{marginLeft: 6}}/>
-                            </TouchableOpacity>
-                        )}
-                    </View>
-                )}
-
-                {/* Collapsible Filters */}
-                {showFilters && (
-                    <View style={{
-                        backgroundColor: getColor(colorScheme, 'surface'),
-                        borderRadius: 12,
-                        padding: getSpacing('md'),
-                        marginBottom: getSpacing('md'),
-                        borderWidth: 1,
-                        borderColor: getColor(colorScheme, 'outline')
-                    }}>
-                        {/* City Filter */}
-                        <View style={{marginBottom: getSpacing('md')}}>
-                            <ThemedText style={{
-                                fontSize: 16,
-                                fontWeight: '600',
-                                marginBottom: getSpacing('sm'),
-                                color: getColor(colorScheme, 'text')
-                            }}>
-                                {t('prices.location')}
-                            </ThemedText>
-                            <ScrollView
-                                horizontal
-                                showsHorizontalScrollIndicator={false}
-                            >
-                                <TouchableOpacity
-                                    style={getCityChipStyle(colorScheme, selectedCity === "")}
-                                    onPress={() => {
-                                        setSelectedCity("");
-                                        setShowFilters(!showFilters)
-                                    }}
-                                >
-                                    <ThemedText style={{
-                                        textAlign: 'center',
-                                        fontWeight: '600',
-                                        color: selectedCity === "" ? getColor(colorScheme, 'buttonText') : getColor(colorScheme, 'text')
-                                    }}>
-                                        {t('prices.allCities')}
-                                    </ThemedText>
-                                </TouchableOpacity>
-
-                                {cities.map((city) => (
-                                    <TouchableOpacity
-                                        key={city._id}
-                                        style={getCityChipStyle(colorScheme, selectedCity === city._id)}
-                                        onPress={() => {
-                                            setSelectedCity(city._id);
-                                            setShowFilters(!showFilters)
-                                        }}
-                                    >
-                                        <ThemedText style={{
-                                            fontWeight: '600',
-                                            color: selectedCity === city._id ? getColor(colorScheme, 'buttonText') : getColor(colorScheme, 'text')
-                                        }}>
-                                            {getCityName(city.name, i18n.language)}
-                                        </ThemedText>
-                                    </TouchableOpacity>
-                                ))}
-                            </ScrollView>
-                        </View>
-
-                        {/* Crop Filter */}
-                        <View style={{marginBottom: getSpacing('md')}}>
-                            <ThemedText style={{
-                                fontSize: 16,
-                                fontWeight: '600',
-                                marginBottom: getSpacing('sm'),
-                                color: getColor(colorScheme, 'text')
-                            }}>
-                                {t('prices.cropType')}
-                            </ThemedText>
-                            <TouchableOpacity
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    paddingHorizontal: getSpacing('md'),
-                                    paddingVertical: getSpacing('md'),
-                                    borderRadius: 8,
-                                    borderWidth: 1,
-                                    borderColor: getColor(colorScheme, 'outline'),
-                                    backgroundColor: getColor(colorScheme, 'background')
-                                }}
-                                onPress={() => setShowCropModal(true)}
-                            >
-                                <ThemedText style={{
-                                    color: selectedCrop ? getColor(colorScheme, 'text') : getColor(colorScheme, 'outline')
-                                }}>
-                                    {getCropName(selectedCrop, i18n.language) || t('prices.selectCrop')}
-                                </ThemedText>
-                                <Ionicons name="chevron-down" size={20} color={getColor(colorScheme, 'outline')}/>
-                            </TouchableOpacity>
-                        </View>
-
-                        {/* Date Filter */}
-                        <View>
-                            <ThemedText style={{
-                                fontSize: 16,
-                                fontWeight: '600',
-                                marginBottom: getSpacing('sm'),
-                                color: getColor(colorScheme, 'text')
-                            }}>
-                                {t('prices.date')}
-                            </ThemedText>
-                            <TouchableOpacity
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    paddingHorizontal: getSpacing('md'),
-                                    paddingVertical: getSpacing('md'),
-                                    borderRadius: 8,
-                                    borderWidth: 1,
-                                    borderColor: getColor(colorScheme, 'outline'),
-                                    backgroundColor: getColor(colorScheme, 'background')
-                                }}
-                                onPress={() => {
-                                    setTempPickerDate(selectedSpecificDate ?? new Date());
-                                    setShowDatePicker(true);
-                                }}
-                            >
-                                <ThemedText style={{
-                                    color: selectedDateRange ? getColor(colorScheme, 'text') : getColor(colorScheme, 'outline')
-                                }}>
-                                    {selectedSpecificDate
-                                        ? selectedSpecificDate.toLocaleDateString()
-                                        : t('prices.selectDate')
-                                    }
-                                </ThemedText>
-                                <Ionicons name="chevron-down" size={20} color={getColor(colorScheme, 'outline')}/>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                )}
+                </ScrollView>
             </View>
 
-
-            {/* Scrollable Content */}
             <FlatList
                 data={cropPrices}
                 keyExtractor={(item) => item._id}
-                contentContainerStyle={{
-                    paddingHorizontal: 16,
-                    paddingTop: getSpacing('md'),
-                    paddingBottom: getSpacing('md')
-                }}
+                contentContainerStyle={{paddingHorizontal: spacing.md, paddingBottom: TAB_BAR_SPACE}}
                 showsVerticalScrollIndicator={false}
                 onEndReached={handleEndReached}
                 onEndReachedThreshold={0.3}
                 refreshControl={
-                    <RefreshControl
-                        refreshing={citiesLoading || pricesLoading || cropsLoading}
-                        onRefresh={onRefresh}
-                        colors={[getColor(colorScheme, 'primary')]}
-                        tintColor={getColor(colorScheme, 'primary')}
-                    />
+                    <RefreshControl refreshing={loadingAny && cropPrices.length > 0} onRefresh={onRefresh} colors={[c.primary]} tintColor={c.primary}/>
                 }
                 ListHeaderComponent={
-                    <View style={getCardStyle(colorScheme)}>
-                        <View style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            marginBottom: getSpacing('sm')
-                        }}>
-                            <ThemedText style={{
-                                ...getTextStyle(colorScheme, 'heading'),
-                                color: getColor(colorScheme, 'primary')
-                            }}>
-                                {selectedCity ? getCityName(cities.find(city => city._id === selectedCity)?.name || '', i18n.language) : t('prices.allCities')} {t('prices.cityMarket')}
-                            </ThemedText>
-                        </View>
-                    </View>
+                    pagination?.total_records ? (
+                        <ThemedText style={{fontSize: 13, color: c.textSecondary, marginBottom: 10}}>
+                            {t('prices.resultsCount', {count: pagination.total_records.toLocaleString('en-PK')})}
+                        </ThemedText>
+                    ) : null
                 }
                 ListEmptyComponent={
-                    (citiesLoading || pricesLoading || cropsLoading) ? (
-                        <View style={{
-                            flex: 1,
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                            paddingVertical: 80
-                        }}>
-                            <ActivityIndicator size="large" color={getColor(colorScheme, 'primary')}/>
-                            <ThemedText style={{
-                                marginTop: getSpacing('md'),
-                                color: getColor(colorScheme, 'text')
-                            }}>
-                                {t('prices.loading')}
-                            </ThemedText>
+                    loadingAny ? (
+                        <View style={{alignItems: 'center', paddingVertical: 80}}>
+                            <ActivityIndicator size="large" color={c.primary}/>
+                            <ThemedText style={{marginTop: 12, color: c.textSecondary}}>{t('prices.loading')}</ThemedText>
                         </View>
                     ) : (
-                        <View style={{
-                            flex: 1,
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                            paddingVertical: 80
-                        }}>
-                            <FontAwesome6 name="search" size={48} color={getColor(colorScheme, 'outline')}/>
-                            <ThemedText style={{
-                                marginTop: getSpacing('md'),
-                                textAlign: 'center',
-                                color: getColor(colorScheme, 'text')
-                            }}>
-                                {hasActiveFilters ? t('prices.filterAdjustMessage') : t('prices.noFiltersMessage')}
-                            </ThemedText>
-                            <ThemedText style={{
-                                fontSize: 14,
-                                textAlign: 'center',
-                                color: getColor(colorScheme, 'outline'),
-                                marginTop: getSpacing('sm')
-                            }}>
-                                {hasActiveFilters ? t('prices.filterAdjustMessage') : t('prices.selectDifferentCity')}
-                            </ThemedText>
-                        </View>
+                        <EmptyState
+                            icon="search-outline"
+                            title={hasActiveFilters ? t('prices.noResults') : t('prices.noFiltersMessage')}
+                            message={hasActiveFilters ? t('prices.filterAdjustMessage') : t('prices.selectDifferentCity')}
+                        >
+                            {hasActiveFilters ? <AppButton label={t('prices.clearFilters')} variant="secondary" onPress={clearAllFilters}/> : null}
+                        </EmptyState>
                     )
                 }
                 renderItem={({item: crop}) => {
-                    const priceData = getDisplayPrice(crop, i18n.language);
+                    const priceData = getDisplayPrice(crop, lang);
+                    const min = Number(priceData.min), max = Number(priceData.max);
+                    const valid = !Number.isNaN(min) && !Number.isNaN(max);
+                    const avg = valid ? Math.round((min + max) / 2) : null;
                     return (
-                        <TouchableOpacity
-                            style={getPriceCardStyle(colorScheme)}
-                            onPress={() => handleCropPress(crop)}
-                            activeOpacity={0.7}
-                        >
-                            <View style={{
-                                flexDirection: 'row',
-                                justifyContent: 'space-between',
-                                alignItems: 'flex-start',
-                                marginBottom: getSpacing('lg')
-                            }}>
+                        <Card onPress={() => handleCropPress(crop)}>
+                            <View style={{flexDirection: 'row', alignItems: 'flex-start', gap: 8}}>
                                 <View style={{flex: 1}}>
-                                    <ThemedText style={{
-                                        fontSize: 22,
-                                        fontWeight: '700',
-                                        marginBottom: getSpacing('xs'),
-                                        color: getColor(colorScheme, 'text')
-                                    }}>
-                                        {getCropName(crop.crop, i18n.language)}
+                                    <ThemedText style={{fontSize: 17, fontWeight: '700', color: c.text}} numberOfLines={2}>
+                                        {getCropName(crop.crop, lang)}
                                     </ThemedText>
-                                    <View style={{
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        marginBottom: getSpacing('sm')
-                                    }}>
-                                        <Ionicons name="location" size={18} color={getColor(colorScheme, 'primary')}/>
-                                        <ThemedText style={{
-                                            marginLeft: getSpacing('xs'),
-                                            fontSize: 16,
-                                            fontWeight: '600',
-                                            color: getColor(colorScheme, 'text')
-                                        }}>
-                                            {getCityName(crop.city, i18n.language)}
-                                        </ThemedText>
+                                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2}}>
+                                        <Ionicons name="location-outline" size={13} color={c.textSecondary}/>
+                                        <ThemedText style={{fontSize: 13, color: c.textSecondary}}>{getCityName(crop.city, lang)} · {crop.date}</ThemedText>
                                     </View>
                                 </View>
-                                <View style={{alignItems: 'flex-end'}}>
-                                    <View style={{
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        paddingHorizontal: getSpacing('md'),
-                                        paddingVertical: getSpacing('sm'),
-                                        backgroundColor: getColor(colorScheme, 'primary') + '10',
-                                        borderRadius: 12,
-                                        borderWidth: 1,
-                                        borderColor: getColor(colorScheme, 'primary') + '30'
-                                    }}>
-                                        <Ionicons name="calendar" size={16} color={getColor(colorScheme, 'primary')}/>
-                                        <ThemedText style={{
-                                            marginLeft: getSpacing('xs'),
-                                            fontSize: 14,
-                                            fontWeight: '600',
-                                            color: getColor(colorScheme, 'primary')
-                                        }}>
-                                            {crop.date}
-                                        </ThemedText>
+                                <Ionicons name="chevron-forward" size={20} color={c.textTertiary}/>
+                            </View>
+                            <View style={{flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 12}}>
+                                <View>
+                                    <ThemedText style={{fontSize: 24, fontWeight: '700', color: c.primary}}>
+                                        {avg !== null ? `Rs ${avg.toLocaleString('en-PK')}` : t('cropDetail.notAvailable')}
+                                    </ThemedText>
+                                    <ThemedText style={{fontSize: 12, color: c.textTertiary}}>{priceData.unitLabel}</ThemedText>
+                                </View>
+                                {valid && (
+                                    <View style={{flexDirection: 'row', gap: 6}}>
+                                        <View style={{backgroundColor: c.surfaceVariant, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 4}}>
+                                            <ThemedText style={{fontSize: 12, color: c.textSecondary}}>{t('prices.min')} {min.toLocaleString('en-PK')}</ThemedText>
+                                        </View>
+                                        <View style={{backgroundColor: c.surfaceVariant, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 4}}>
+                                            <ThemedText style={{fontSize: 12, color: c.textSecondary}}>{t('prices.max')} {max.toLocaleString('en-PK')}</ThemedText>
+                                        </View>
                                     </View>
-                                </View>
+                                )}
                             </View>
-
-                            <View style={{flexDirection: 'row', gap: getSpacing('md')}}>
-                                <View style={{
-                                    flex: 1,
-                                    paddingVertical: getSpacing('lg'),
-                                    paddingHorizontal: getSpacing('md'),
-                                    backgroundColor: getColor(colorScheme, 'primary') + '10',
-                                    borderRadius: 16,
-                                    borderWidth: 2,
-                                    borderColor: getColor(colorScheme, 'primary'),
-                                    alignItems: 'center'
-                                }}>
-                                    <ThemedText style={{
-                                        fontSize: 12,
-                                        color: getColor(colorScheme, 'outline'),
-                                        marginBottom: getSpacing('xs'),
-                                        fontWeight: '600',
-                                        letterSpacing: 0.5
-                                    }}>
-                                        {t('prices.minPrice')}
-                                    </ThemedText>
-                                    <ThemedText style={{
-                                        fontSize: 20,
-                                        fontWeight: '600',
-                                        color: getColor(colorScheme, 'primary'),
-                                        marginBottom: getSpacing('xs')
-                                    }}>
-                                        Rs. {priceData.min}
-                                    </ThemedText>
-                                    <ThemedText style={{
-                                        fontSize: 10,
-                                        color: getColor(colorScheme, 'outline'),
-                                        fontWeight: '600'
-                                    }}>
-                                        {priceData.unitLabel}
-                                    </ThemedText>
-                                </View>
-
-                                <View style={{
-                                    flex: 1,
-                                    paddingVertical: getSpacing('lg'),
-                                    paddingHorizontal: getSpacing('md'),
-                                    backgroundColor: getColor(colorScheme, 'primary') + '10',
-                                    borderRadius: 16,
-                                    borderWidth: 2,
-                                    borderColor: getColor(colorScheme, 'primary'),
-                                    alignItems: 'center'
-                                }}>
-                                    <ThemedText style={{
-                                        fontSize: 12,
-                                        color: getColor(colorScheme, 'outline'),
-                                        marginBottom: getSpacing('xs'),
-                                        fontWeight: '600',
-                                        letterSpacing: 0.5
-                                    }}>
-                                        {t('prices.maxPrice')}
-                                    </ThemedText>
-                                    <ThemedText style={{
-                                        fontSize: 20,
-                                        fontWeight: '600',
-                                        color: getColor(colorScheme, 'primary'),
-                                        marginBottom: getSpacing('xs')
-                                    }}>
-                                        Rs. {priceData.max}
-                                    </ThemedText>
-                                    <ThemedText style={{
-                                        fontSize: 10,
-                                        color: getColor(colorScheme, 'outline'),
-                                        fontWeight: '600'
-                                    }}>
-                                        {priceData.unitLabel}
-                                    </ThemedText>
-                                </View>
-                            </View>
-
-                            <View style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                marginTop: getSpacing('md'),
-                                paddingTop: getSpacing('md'),
-                                borderTopWidth: 1,
-                                borderTopColor: getColor(colorScheme, 'outline')
-                            }}>
-                                <Ionicons name="information-circle" size={16} color={getColor(colorScheme, 'primary')}/>
-                                <ThemedText style={{
-                                    marginLeft: getSpacing('sm'),
-                                    fontSize: 14,
-                                    color: getColor(colorScheme, 'primary')
-                                }}>
-                                    {t('prices.tapForDetails')}
-                                </ThemedText>
-                            </View>
-                        </TouchableOpacity>
+                        </Card>
                     );
                 }}
                 ListFooterComponent={
-                    isFetchingNextPage ? (
-                        <View
-                            style={{alignItems: 'center', justifyContent: 'center', paddingVertical: getSpacing('lg')}}>
-                            <ActivityIndicator size="small" color={getColor(colorScheme, 'primary')}/>
-                        </View>
-                    ) : null
+                    isFetchingNextPage ? <ActivityIndicator size="small" color={c.primary} style={{paddingVertical: spacing.lg}}/> : null
                 }
             />
 
-            {/* Crop Selection Modal */}
-            <Modal
-                visible={showCropModal}
-                transparent={true}
-                animationType="slide"
-                onRequestClose={() => setShowCropModal(false)}
-            >
-                <View style={{
-                    flex: 1,
-                    backgroundColor: 'rgba(0,0,0,0.5)',
-                    justifyContent: 'flex-end'
-                }}>
-                    <View style={{
-                        backgroundColor: getColor(colorScheme, 'surface'),
-                        borderTopLeftRadius: 20,
-                        borderTopRightRadius: 20,
-                        maxHeight: '70%',
-                        padding: getSpacing('lg')
-                    }}>
-                        <View style={{
-                            flexDirection: 'row',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            marginBottom: getSpacing('lg')
-                        }}>
-                            <ThemedText style={{
-                                fontSize: 20,
-                                fontWeight: 'bold',
-                                color: getColor(colorScheme, 'text')
-                            }}>
-                                {t('prices.selectCrop')}
-                            </ThemedText>
-                            <TouchableOpacity onPress={() => setShowCropModal(false)}>
-                                <Ionicons name="close" size={24} color={getColor(colorScheme, 'text')}/>
-                            </TouchableOpacity>
-                        </View>
+            {/* City picker */}
+            <Sheet visible={showCityModal} onClose={closePickers} title={t('prices.selectCity')}>
+                {searchBox}
+                <FlatList
+                    style={{maxHeight: 420}}
+                    keyboardShouldPersistTaps="handled"
+                    data={[{_id: '', name: ''}, ...cities.filter(city => matches(city.name))]}
+                    keyExtractor={(item) => item._id || 'all'}
+                    renderItem={({item}) => pickerRow(
+                        item._id ? getCityName(item.name, lang) : t('prices.allCities'),
+                        selectedCity === item._id,
+                        () => { setSelectedCity(item._id); closePickers(); }
+                    )}
+                />
+            </Sheet>
 
-                        <FlatList
-                            data={['', ...crops.map(c => c.name)]}
-                            keyExtractor={(item, index) => index.toString()}
-                            renderItem={({item}) => (
-                                <TouchableOpacity
-                                    style={{
-                                        paddingVertical: getSpacing('md'),
-                                        paddingHorizontal: getSpacing('md'),
-                                        borderBottomWidth: 1,
-                                        borderBottomColor: getColor(colorScheme, 'outline'),
-                                        backgroundColor: selectedCrop === item ? getColor(colorScheme, 'primary') + '20' : 'transparent'
-                                    }}
-                                    onPress={() => {
-                                        setSelectedCrop(item);
-                                        setShowCropModal(false);
-                                        setShowFilters(!showFilters)
-                                    }}
-                                >
-                                    <ThemedText style={{
-                                        fontSize: 16,
-                                        color: selectedCrop === item ? getColor(colorScheme, 'primary') : getColor(colorScheme, 'text')
-                                    }}>
-                                        {getCropName(item, i18n.language) || t('prices.allCrops')}
-                                    </ThemedText>
-                                </TouchableOpacity>
-                            )}
-                        />
-                    </View>
-                </View>
-            </Modal>
+            {/* Crop picker */}
+            <Sheet visible={showCropModal} onClose={closePickers} title={t('prices.selectCrop')}>
+                {searchBox}
+                <FlatList
+                    style={{maxHeight: 420}}
+                    keyboardShouldPersistTaps="handled"
+                    data={['', ...crops.map(crop => crop.name).filter(matches)]}
+                    keyExtractor={(item, index) => `${item}-${index}`}
+                    renderItem={({item}) => pickerRow(
+                        item ? getCropName(item, lang) : t('prices.allCrops'),
+                        item ? selectedCrop === item : !isCropFilterActive,
+                        () => { setSelectedCrop(item); closePickers(); }
+                    )}
+                />
+            </Sheet>
 
-            {/* Date Picker (Calendar) */}
+            {/* Date picker */}
             {showDatePicker && (
                 Platform.OS === 'ios' ? (
-                    <Modal visible={true} transparent animationType="slide">
-                        <TouchableOpacity
-                            style={{flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)'}}
-                            activeOpacity={1}
-                            onPress={() => setShowDatePicker(false)}
-                        >
-                            <TouchableOpacity activeOpacity={1} onPress={(e) => e.stopPropagation()}>
-                                <View style={{
-                                    backgroundColor: getColor(colorScheme, 'surface'),
-                                    borderTopLeftRadius: 20,
-                                    borderTopRightRadius: 20,
-                                    padding: getSpacing('lg')
-                                }}>
-                                    <View style={{
-                                        flexDirection: 'row',
-                                        justifyContent: 'flex-end',
-                                        gap: getSpacing('md'),
-                                        marginBottom: getSpacing('sm')
-                                    }}>
-                                        <TouchableOpacity onPress={() => setShowDatePicker(false)}>
-                                            <ThemedText style={{
-                                                color: getColor(colorScheme, 'outline'),
-                                                fontWeight: '600'
-                                            }}>{t('prices.cancel')}</ThemedText>
-                                        </TouchableOpacity>
-                                        <TouchableOpacity onPress={onConfirmDateIOS}>
-                                            <ThemedText style={{
-                                                color: getColor(colorScheme, 'primary'),
-                                                fontWeight: '600'
-                                            }}>{t('prices.confirm')}</ThemedText>
-                                        </TouchableOpacity>
-                                    </View>
-                                    <DateTimePicker
-                                        key={tempPickerDate.toISOString()}
-                                        value={tempPickerDate}
-                                        mode="date"
-                                        display="calendar"
-                                        onChange={onDatePickerChange}
-                                    />
+                    <Modal visible transparent animationType="slide">
+                        <View style={{flex: 1, justifyContent: 'flex-end', backgroundColor: c.overlay}}>
+                            <View style={{backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg}}>
+                                <DateTimePicker
+                                    key={tempPickerDate.toISOString()}
+                                    value={tempPickerDate}
+                                    mode="date"
+                                    display="inline"
+                                    maximumDate={new Date()}
+                                    onChange={onDatePickerChange}
+                                />
+                                <View style={{flexDirection: 'row', gap: 10, marginTop: 12}}>
+                                    <AppButton label={t('prices.cancel')} variant="secondary" onPress={() => setShowDatePicker(false)} style={{flex: 1}}/>
+                                    <AppButton label={t('prices.confirm')} onPress={onConfirmDateIOS} style={{flex: 1}}/>
                                 </View>
-                            </TouchableOpacity>
-                        </TouchableOpacity>
+                            </View>
+                        </View>
                     </Modal>
                 ) : (
                     <DateTimePicker
                         testID="dateTimePicker"
-                        value={tempPickerDate!}
+                        value={tempPickerDate}
                         mode="date"
                         onChange={onDatePickerChange}
                         maximumDate={new Date()}
-
                     />
                 )
             )}

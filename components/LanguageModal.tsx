@@ -1,215 +1,62 @@
 import React from 'react';
-import { Modal, View, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
-import { ThemedText } from './ThemedText';
-import { useLanguage } from '@/providers/LanguageProvider';
-import { useColorScheme } from '@/hooks/useColorScheme';
-import { getColor, getSpacing } from '@/utils/styles';
+import { Image, Modal, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
+import { ThemedText } from './ThemedText';
+import { useLanguage } from '@/providers/LanguageProvider';
+import { useColors } from '@/components/ui/kit';
+import { radius } from '@/utils/styles';
 
-const { width } = Dimensions.get('window');
+const LANGUAGES = [
+  { id: 'en', label: 'English', hint: 'Continue in English', short: 'En' },
+  { id: 'ur', label: 'اردو', hint: 'اردو میں جاری رکھیں', short: 'ار' },
+];
 
 export default function LanguageModal() {
-  const { showLanguageModal, setLanguage } = useLanguage();
-  const colorScheme = useColorScheme() ?? 'light';
+  const { showLanguageModal, setShowLanguageModal, setLanguage, language } = useLanguage();
+  const { c } = useColors();
   const { t } = useTranslation();
 
-  const handleLanguageSelect = async (lang: string) => {
-    await setLanguage(lang);
-  };
-
   return (
-    <Modal
-      visible={showLanguageModal}
-      transparent={true}
-      animationType="fade"
-      statusBarTranslucent
-    >
-      <View style={styles.overlay}>
-        <View style={[
-          styles.modalContainer,
-          { backgroundColor: getColor(colorScheme, 'surface') }
-        ]}>
-          {/* Icon */}
-          <View style={[
-            styles.iconContainer,
-            { backgroundColor: getColor(colorScheme, 'highlight') }
-          ]}>
-            <Ionicons
-              name="language"
-              size={48}
-              color={getColor(colorScheme, 'primary')}
-            />
-          </View>
-
-          {/* Title */}
-          <ThemedText style={[
-            styles.title,
-            { color: getColor(colorScheme, 'primary') }
-          ]}>
-            {t('languageModal.title')}
-          </ThemedText>
-
-          {/* Subtitle */}
-          <ThemedText style={[
-            styles.subtitle,
-            { color: getColor(colorScheme, 'secondary') }
-          ]}>
+    <Modal visible={showLanguageModal} transparent animationType="fade" statusBarTranslucent
+           onRequestClose={() => setShowLanguageModal(false)}>
+      <View style={{ flex: 1, backgroundColor: c.overlay, justifyContent: 'center', padding: 24 }}>
+        <View style={{ backgroundColor: c.surface, borderRadius: radius.xl, padding: 24, width: '100%', maxWidth: 420, alignSelf: 'center' }}>
+          <Image source={require('@/assets/images/icon.png')} style={{ width: 72, height: 72, borderRadius: 20, alignSelf: 'center', marginBottom: 16 }} />
+          <ThemedText style={{ fontSize: 22, fontWeight: '700', color: c.text, textAlign: 'center' }}>{t('languageModal.title')}</ThemedText>
+          <ThemedText style={{ fontSize: 15, color: c.textSecondary, textAlign: 'center', marginTop: 4 }}>
             {t('languageModal.subtitle')}
           </ThemedText>
+          <ThemedText style={{ fontSize: 15, color: c.textSecondary, textAlign: 'center', marginBottom: 16 }}>
+            زبان منتخب کریں
+          </ThemedText>
 
-          {/* Language Options */}
-          <View style={styles.languagesContainer}>
-            {/* English Button */}
-            <TouchableOpacity
-              style={[
-                styles.languageButton,
-                {
-                  backgroundColor: getColor(colorScheme, 'surfaceVariant'),
-                  borderColor: getColor(colorScheme, 'outline')
-                }
-              ]}
-              onPress={() => handleLanguageSelect('en')}
-              activeOpacity={0.7}
-            >
-              <View style={styles.languageContent}>
-                <View style={[
-                  styles.flagContainer,
-                  { backgroundColor: getColor(colorScheme, 'highlight') }
-                ]}>
-                  <ThemedText style={styles.flag}>🇺🇸</ThemedText>
-                </View>
-                <View style={styles.languageTextContainer}>
-                  <ThemedText style={[
-                    styles.languageName,
-                    { color: getColor(colorScheme, 'primary') }
-                  ]}>
-                    English
-                  </ThemedText>
-                </View>
-                <Ionicons
-                  name="chevron-forward"
-                  size={24}
-                  color={getColor(colorScheme, 'primary')}
-                />
-              </View>
-            </TouchableOpacity>
-
-            {/* Urdu Button */}
-            <TouchableOpacity
-              style={[
-                styles.languageButton,
-                {
-                  backgroundColor: getColor(colorScheme, 'surfaceVariant'),
-                  borderColor: getColor(colorScheme, 'outline')
-                }
-              ]}
-              onPress={() => handleLanguageSelect('ur')}
-              activeOpacity={0.7}
-            >
-              <View style={styles.languageContent}>
-                <View style={[
-                  styles.flagContainer,
-                  { backgroundColor: getColor(colorScheme, 'highlight') }
-                ]}>
-                  <ThemedText style={styles.flag}>🇵🇰</ThemedText>
-                </View>
-                <View style={styles.languageTextContainer}>
-                  <ThemedText style={[
-                    styles.languageName,
-                    { color: getColor(colorScheme, 'primary') }
-                  ]}>
-                    اردو
-                  </ThemedText>
-                </View>
-                <Ionicons
-                  name="chevron-forward"
-                  size={24}
-                  color={getColor(colorScheme, 'primary')}
-                />
-              </View>
-            </TouchableOpacity>
+          <View style={{ gap: 12 }}>
+            {LANGUAGES.map((lang) => {
+              const on = language === lang.id;
+              return (
+                <TouchableOpacity
+                  key={lang.id}
+                  onPress={() => void setLanguage(lang.id)}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: radius.lg, borderWidth: 1.5,
+                    borderColor: on ? c.primary : c.border, backgroundColor: on ? c.highlight : c.surface }}
+                >
+                  <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>
+                    <ThemedText style={{ fontSize: 16, fontWeight: '700', color: c.buttonText }}>{lang.short}</ThemedText>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <ThemedText style={{ fontSize: 18, fontWeight: '700', color: c.text }}>{lang.label}</ThemedText>
+                    <ThemedText style={{ fontSize: 13, color: c.textSecondary }}>{lang.hint}</ThemedText>
+                  </View>
+                  <Ionicons name="arrow-forward-circle" size={28} color={c.primary} />
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
       </View>
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: getSpacing('lg'),
-  },
-  modalContainer: {
-    width: Math.min(width - 40, 400),
-    borderRadius: 24,
-    padding: getSpacing('xl'),
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  iconContainer: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: getSpacing('lg'),
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: getSpacing('sm'),
-  },
-  subtitle: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: getSpacing('xl'),
-  },
-  languagesContainer: {
-    width: '100%',
-    gap: getSpacing('md'),
-  },
-  languageButton: {
-    borderRadius: 16,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  languageContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: getSpacing('md'),
-  },
-  flagContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: getSpacing('md'),
-  },
-  flag: {
-    fontSize: 25,
-  },
-  languageTextContainer: {
-    flex: 1,
-  },
-  languageName: {
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-  languageLocal: {
-    fontSize: 14,
-  },
-});
-
-
