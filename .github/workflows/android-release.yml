@@ -69,7 +69,12 @@ jobs:
           echo "TAG=v$VERSION-build.$CODE" >> "$GITHUB_ENV"
 
       - name: Build APK
-        run: eas build --platform android --profile release-apk --local --non-interactive --output "zabaan-e-kissan-$VERSION-build.$CODE.apk"
+        # The default 2 GB Gradle heap runs out of metaspace packaging the release; the runner has 16 GB.
+        # ~/.gradle/gradle.properties takes precedence over the generated project settings.
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" >> ~/.gradle/gradle.properties
+          eas build --platform android --profile release-apk --local --non-interactive --output "zabaan-e-kissan-$VERSION-build.$CODE.apk"
 
       - name: Write changelog
         run: |
