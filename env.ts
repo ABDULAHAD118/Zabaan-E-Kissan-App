@@ -2,8 +2,8 @@
 export const ENV = {
     // Dev builds talk to the backend on this Mac's Wi-Fi IP (phone on the same Wi-Fi);
     // release APKs built by CI use the production server
-    API_BASE_URL: __DEV__ ? 'http://192.168.1.8:8000' : 'https://api.zabaan-e-kissan.me',
-    SOCKET_URL: __DEV__ ? 'ws://192.168.1.8:8000' : 'wss://api.zabaan-e-kissan.me',
+    API_BASE_URL: __DEV__ ? 'http://192.168.1.8:8000' : 'https://fyp.abdulahadhussain.tech',
+    SOCKET_URL: __DEV__ ? 'ws://192.168.1.8:8000' : 'wss://fyp.abdulahadhussain.tech',
     APP_NAME: 'Zabaan-E-Kissan',
     APP_VERSION: '1.0.0',
 } as const;
